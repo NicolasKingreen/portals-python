@@ -13,6 +13,7 @@ import httpx2
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from ._models import RateLimit
+from ._ratelimit import Pacer, RateLimiter
 from ._version import __version__
 from .exceptions import (
     AccessDeniedError,
@@ -25,6 +26,9 @@ from .exceptions import (
     ResponseValidationError,
     TransportError,
 )
+
+# Methods that are safe to repeat after the server rejected them with HTTP 429.
+IDEMPOTENT_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 
 @cache
@@ -83,9 +87,13 @@ class BaseTransport:
         *,
         base_url: str,
         timeout: float | httpx2.Timeout,
+        rate_limiter: Pacer | None = None,
+        max_retries: int = 2,
     ) -> None:
         if not api_key.strip():
             raise ValueError("api_key must not be empty")
+        if max_retries < 0:
+            raise ValueError("max_retries must not be negative")
         self._base_url = base_url.rstrip("/")
         self._timeout = timeout
         self._headers = {
@@ -93,7 +101,28 @@ class BaseTransport:
             "Accept": "application/json",
             "User-Agent": f"portals-api-python/{__version__}",
         }
+        self._limiter = rate_limiter if rate_limiter is not None else RateLimiter()
+        self._max_retries = max_retries
         self.last_rate_limit: RateLimit | None = None
+
+    @property
+    def rate_limiter(self) -> Pacer:
+        """The pacer used to space outgoing requests."""
+        return self._limiter
+
+    def _attempts(self, method: str) -> int:
+        """Number of attempts allowed for `method`, counting the first one."""
+        if method.upper() in IDEMPOTENT_METHODS:
+            return self._max_retries + 1
+        return 1
+
+    @staticmethod
+    def _retry_delay(exc: RateLimitError) -> float:
+        """Seconds to wait before repeating a request the server throttled."""
+        rate_limit = exc.rate_limit
+        if rate_limit is not None and rate_limit.reset_seconds > 0:
+            return float(rate_limit.reset_seconds)
+        return 1.0
 
     def _url(self, path: str) -> str:
         if not path.startswith("/"):
@@ -167,8 +196,16 @@ class SyncTransport(BaseTransport):
         base_url: str,
         timeout: float | httpx2.Timeout,
         client: httpx2.Client | None = None,
+        rate_limiter: Pacer | None = None,
+        max_retries: int = 2,
     ) -> None:
-        super().__init__(api_key, base_url=base_url, timeout=timeout)
+        super().__init__(
+            api_key,
+            base_url=base_url,
+            timeout=timeout,
+            rate_limiter=rate_limiter,
+            max_retries=max_retries,
+        )
         self._client = client
         self._owns_client = client is None
         self._lock = threading.Lock()
@@ -213,18 +250,30 @@ class SyncTransport(BaseTransport):
     ) -> Any:
         if isinstance(json_data, BaseModel):
             json_data = dump_model(json_data)
-        try:
-            response = self._get_client().request(
-                method,
-                self._url(path),
-                params=prepare_params(params),
-                json=json_data,
-                headers=self._headers,
-                timeout=self._timeout,
-            )
-        except httpx2.HTTPError as exc:
-            raise TransportError(f"Could not reach the Portals API: {exc}", original=exc) from exc
-        return self._handle_response(response, response_model)
+        attempts = self._attempts(method)
+        for attempt in range(attempts):
+            self._limiter.wait_sync()
+            try:
+                response = self._get_client().request(
+                    method,
+                    self._url(path),
+                    params=prepare_params(params),
+                    json=json_data,
+                    headers=self._headers,
+                    timeout=self._timeout,
+                )
+            except httpx2.HTTPError as exc:
+                raise TransportError(
+                    f"Could not reach the Portals API: {exc}", original=exc
+                ) from exc
+            self._limiter.observe(response.headers)
+            try:
+                return self._handle_response(response, response_model)
+            except RateLimitError as exc:
+                if attempt == attempts - 1:
+                    raise
+                self._limiter.cooldown(self._retry_delay(exc))
+        raise AssertionError("unreachable")
 
     def close(self) -> None:
         client, self._client = self._client, None
@@ -240,8 +289,16 @@ class AsyncTransport(BaseTransport):
         base_url: str,
         timeout: float | httpx2.Timeout,
         client: httpx2.AsyncClient | None = None,
+        rate_limiter: Pacer | None = None,
+        max_retries: int = 2,
     ) -> None:
-        super().__init__(api_key, base_url=base_url, timeout=timeout)
+        super().__init__(
+            api_key,
+            base_url=base_url,
+            timeout=timeout,
+            rate_limiter=rate_limiter,
+            max_retries=max_retries,
+        )
         self._client = client
         self._owns_client = client is None
         self._lock = asyncio.Lock()
@@ -286,19 +343,31 @@ class AsyncTransport(BaseTransport):
     ) -> Any:
         if isinstance(json_data, BaseModel):
             json_data = dump_model(json_data)
-        try:
-            client = await self._get_client()
-            response = await client.request(
-                method,
-                self._url(path),
-                params=prepare_params(params),
-                json=json_data,
-                headers=self._headers,
-                timeout=self._timeout,
-            )
-        except httpx2.HTTPError as exc:
-            raise TransportError(f"Could not reach the Portals API: {exc}", original=exc) from exc
-        return self._handle_response(response, response_model)
+        attempts = self._attempts(method)
+        for attempt in range(attempts):
+            await self._limiter.wait_async()
+            try:
+                client = await self._get_client()
+                response = await client.request(
+                    method,
+                    self._url(path),
+                    params=prepare_params(params),
+                    json=json_data,
+                    headers=self._headers,
+                    timeout=self._timeout,
+                )
+            except httpx2.HTTPError as exc:
+                raise TransportError(
+                    f"Could not reach the Portals API: {exc}", original=exc
+                ) from exc
+            self._limiter.observe(response.headers)
+            try:
+                return self._handle_response(response, response_model)
+            except RateLimitError as exc:
+                if attempt == attempts - 1:
+                    raise
+                self._limiter.cooldown(self._retry_delay(exc))
+        raise AssertionError("unreachable")
 
     async def aclose(self) -> None:
         client, self._client = self._client, None

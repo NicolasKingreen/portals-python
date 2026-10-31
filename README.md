@@ -110,6 +110,53 @@ Pass amounts as decimal strings or `Decimal` instances. Floats are rejected to a
 
 RFC 3339 timestamps are exposed as `datetime` instances. Arena timestamps remain integers because the API returns Unix milliseconds.
 
+## Rate limiting
+
+The Portals API grants each partner key a request allowance and advertises it in the
+`X-RateLimit-Limit` response header — 1 request per second on the free tier, 5 rps with 50 GRAM
+and 20 rps with 100 GRAM.
+
+The client reads that header and paces itself automatically, so one client works on every tier
+without configuration:
+
+```python
+from portals import PortalsClient
+
+with PortalsClient("your-api-key") as client:
+    client.market.config()  # first call goes out immediately
+    print(client.rate_limiter.requests_per_second)  # 1.0, learned from the response
+    client.market.actions()  # spaced to respect the allowance
+```
+
+Requests are evenly spaced, with 5% headroom, so a burst of calls is smoothed out instead of
+tripping the limit. Pin the rate yourself, or disable pacing entirely:
+
+```python
+client = PortalsClient("your-api-key", requests_per_second=5)  # fixed rate
+client = PortalsClient("your-api-key", requests_per_second=float("inf"))  # no pacing
+```
+
+Share one limiter between several clients on the same key:
+
+```python
+from portals import PortalsClient, RateLimiter
+
+limiter = RateLimiter()
+sync_client = PortalsClient("your-api-key", rate_limiter=limiter)
+async_client = AsyncPortalsClient("your-api-key", rate_limiter=limiter)
+```
+
+If the server still answers with `429`, a read request (`GET`, `HEAD`, `OPTIONS`) is repeated after
+the interval from `X-RateLimit-Reset`, at most `max_retries` times:
+
+```python
+client = PortalsClient("your-api-key", max_retries=2)  # default
+client = PortalsClient("your-api-key", max_retries=0)  # never retry
+```
+
+Write requests are never repeated automatically. A `429` for a write raises `RateLimitError`
+straight away, because the library cannot tell whether the operation was applied.
+
 ## Errors
 
 ```python
@@ -127,7 +174,7 @@ with PortalsClient("your-api-key") as client:
 
 Specific exceptions cover authentication, access denial, rate limits, an unavailable market feed, and unknown Arena bet outcomes. Transport failures, invalid JSON, and response-validation failures have separate exception types.
 
-Write operations are not automatically retried. In particular, an Arena bet that returns `504 BET_OUTCOME_UNKNOWN` or fails during network transmission may already have been placed; check `client.arena.state()` before trying again.
+Write operations are not automatically retried. In particular, an Arena bet that returns `504 BET_OUTCOME_UNKNOWN` or fails during network transmission may already have been placed; check `client.arena.state()` before trying again. Read requests that are throttled with `429` are the only ones repeated automatically (see [Rate limiting](#rate-limiting)).
 
 ## Custom HTTP clients
 

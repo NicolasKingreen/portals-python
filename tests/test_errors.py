@@ -55,7 +55,7 @@ def test_error_mapping(
         )
 
     transport = httpx2.MockTransport(handler)
-    with PortalsClient("key", client=httpx2.Client(transport=transport)) as client:
+    with PortalsClient("key", client=httpx2.Client(transport=transport), max_retries=0) as client:
         with pytest.raises(expected_cls) as exc_info:
             client.request("GET", "/partners/test")
         err = exc_info.value

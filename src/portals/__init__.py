@@ -3,6 +3,7 @@
 from . import models as _models
 from ._contract import __api_version__
 from ._models import Amount, RateLimit
+from ._ratelimit import RateLimiter
 from ._version import __version__
 from .client import AsyncPortalsClient, PortalsClient
 from .exceptions import (
@@ -32,6 +33,7 @@ __all__ = [
     "PortalsError",
     "RateLimit",
     "RateLimitError",
+    "RateLimiter",
     "ResponseValidationError",
     "TransportError",
     "__api_version__",

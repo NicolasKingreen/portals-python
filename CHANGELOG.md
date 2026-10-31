@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `RateLimiter` and automatic client-side pacing. The client learns the allowance from the
+  `X-RateLimit-Limit` response header (1 rps on the free tier, 5 rps with 50 GRAM, 20 rps with
+  100 GRAM) and spaces requests accordingly, so no configuration is needed to stay inside the
+  tier. The rate can be pinned with `requests_per_second=` or a limiter can be shared between
+  clients with `rate_limiter=`.
+- Throttled read requests (`GET`, `HEAD`, `OPTIONS`) are repeated after the interval from
+  `X-RateLimit-Reset`, up to `max_retries` times (default 2). Write requests are never repeated.
+- `PortalsClient.rate_limiter` and `AsyncPortalsClient.rate_limiter` expose the limiter in use.
+
 ## [0.1.1] - 2026-10-31
 
 API contract: 1.0.0
