@@ -9,11 +9,6 @@
   "paths": {
     "/partners/arena/bet": {
       "post": {
-        "security": [
-          {
-            "ApiKeyAuth": []
-          }
-        ],
         "tags": [
           "arena"
         ],
@@ -51,7 +46,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -111,17 +106,17 @@
             }
           }
         },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
         "operationId": "post-arena-bet",
         "description": "Places an Arena bet on behalf of the key owner: GRAM from the balance or your gifts at their Arena valuation. The bet goes the same way as in the mini app: the same limits, fee and error codes. After a 504 or a network error, place the bet again only after checking the Arena state."
       }
     },
     "/partners/arena/inventory": {
       "get": {
-        "security": [
-          {
-            "ApiKeyAuth": []
-          }
-        ],
         "tags": [
           "arena"
         ],
@@ -206,7 +201,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -226,17 +221,17 @@
             }
           }
         },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
         "operationId": "get-arena-inventory",
         "description": "The key owner's gifts with their Arena valuation, as in the Arena inventory of the mini app. The valuation is how much a gift counts in a bet."
       }
     },
     "/partners/arena/state": {
       "get": {
-        "security": [
-          {
-            "ApiKeyAuth": []
-          }
-        ],
         "tags": [
           "arena"
         ],
@@ -263,7 +258,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -283,18 +278,18 @@
             }
           }
         },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
         "operationId": "get-arena-state",
         "description": "All Arena rooms in one response: room settings and the current game with its bets in the order they were placed. Acts on behalf of the key owner: their bets are marked mine."
       }
     },
     "/partners/collection-offers/": {
       "post": {
-        "security": [
-          {
-            "ApiKeyAuth": []
-          }
-        ],
-        "description": "Create an offer to buy NFTs from a specific collection. Funds will be frozen until offer is accepted or cancelled\nRequired fields: collection_id, amount, max_nfts (1..50).\nOffers with attributes return 403 while trait offers are disabled (mode read_only or off).",
+        "description": "Create an offer to buy NFTs from a specific collection. If the response has is_unsecured=true, only the fee is charged and the price is debited at the sale; otherwise funds are frozen until the offer is accepted or cancelled\nRequired fields: collection_id, amount, max_nfts (1..50).\nOffers with attributes return 403 while trait offers are disabled (mode read_only or off).",
         "tags": [
           "collection-offers"
         ],
@@ -342,7 +337,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -372,17 +367,105 @@
             }
           }
         },
-        "operationId": "post-collection-offers"
-      }
-    },
-    "/partners/collection-offers/bulk/update": {
-      "post": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
-        "description": "Update up to 50 own collection offers in one request. Items are processed sequentially and independently: a failed item does not affect the others (partial success).\nRequired per item: id, amount (>= 0.5). Optional: max_nfts — remaining NFT slots (1..50, total with already bought must not exceed 50); omitted = keep current slots, no fee. Every slot increase charges the offer fee for the added slots.\nOptional expiration_days: 0 makes the offer indefinite, 1 or 7 resets expiration from now, omitted keeps the old expiration.\nBalance is checked per item against the remaining balance. Trait offers can be updated only while trait offers are enabled; such items fail individually otherwise.\nReturns 200 with per-item results; 422 if the request itself is malformed (empty list, more than 50 items, duplicate ids, invalid amount/max_nfts/expiration_days) — nothing is applied in that case.",
+        "operationId": "post-collection-offers"
+      }
+    },
+    "/partners/collection-offers/best": {
+      "post": {
+        "description": "For each gift in items — a collection, model, backdrop and, if needed, a symbol — returns the highest active collection offer that the key owner can sell such a gift to right now, or null if there is none. Results keep the request order.\nAn offer matches when each of its model, backdrop and symbol lists is empty or contains the gift value. Without symbol, only offers that do not restrict the symbol match. Your own offers are not returned, nor are offers without a reserve whose buyer does not have enough free balance right now.\nUp to 100 gifts per request. Errors: 400 — the body is not valid JSON; 422 — items is empty or has more than 100 gifts, an invalid collection_id, model or backdrop missing; the reason is in the message, there is no `code`.",
+        "tags": [
+          "collection-offers"
+        ],
+        "summary": "Best collection offer for gifts by collection, model and backdrop",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/httptrustedapps.BestOffersRequest"
+              }
+            }
+          },
+          "description": "Gifts to price",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/httptrustedapps.BestOffersResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Key missing or invalid. A key that does not exist or was reissued: `PARTNER_INVALID_KEY`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "operationId": "post-collection-offers-best"
+      }
+    },
+    "/partners/collection-offers/bulk/update": {
+      "post": {
+        "description": "Update up to 50 own collection offers in one request. Items are processed sequentially and independently: a failed item does not affect the others (partial success).\nRequired per item: id, amount (>= 0.5). Optional: max_nfts — remaining NFT slots (1..50, total with already bought must not exceed 50); omitted = keep current slots, no fee. Every slot increase charges the offer fee for the added slots.\nOptional expiration_days: 0 makes the offer indefinite, 1 or 7 resets expiration from now, omitted keeps the old expiration.\nBalance is checked per item against the remaining balance. Trait offers can be updated only while trait offers are enabled; such items fail individually otherwise.\nReturns 200 with per-item results; 422 if the request itself is malformed (empty list, more than 50 items, duplicate ids, amount below 0.5, invalid max_nfts/expiration_days) — nothing is applied in that case.\nA changed amount with more than 2 decimal places fails only its item. The current amount sent unchanged is accepted, so an older offer with a longer price can still change max_nfts or expiration.",
         "tags": [
           "collection-offers"
         ],
@@ -430,7 +513,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -460,17 +543,17 @@
             }
           }
         },
-        "operationId": "post-collection-offers-bulk-update"
-      }
-    },
-    "/partners/collection-offers/cancel": {
-      "post": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
-        "description": "Cancel your own collection offer and return frozen funds\nRequired fields: id.",
+        "operationId": "post-collection-offers-bulk-update"
+      }
+    },
+    "/partners/collection-offers/cancel": {
+      "post": {
+        "description": "Cancel your own collection offer; a secured offer returns its frozen funds\nRequired fields: id.\nYour own offer that is no longer pending returns 422 OFFER_NOT_PENDING.",
         "tags": [
           "collection-offers"
         ],
@@ -511,7 +594,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -522,6 +605,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/json": {
                 "schema": {
@@ -541,16 +634,16 @@
             }
           }
         },
-        "operationId": "post-collection-offers-cancel"
-      }
-    },
-    "/partners/collection-offers/collections": {
-      "get": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "post-collection-offers-cancel"
+      }
+    },
+    "/partners/collection-offers/collections": {
+      "get": {
         "description": "Returns list of collections that support collection offers",
         "tags": [
           "collection-offers"
@@ -578,7 +671,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -598,21 +691,21 @@
             }
           }
         },
-        "operationId": "get-collection-offers-collections"
-      }
-    },
-    "/partners/collection-offers/{collection_id}/all": {
-      "get": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
-        "description": "Returns top active offers for a collection, sorted by amount descending.",
+        "operationId": "get-collection-offers-collections"
+      }
+    },
+    "/partners/collection-offers/{collection_id}/all": {
+      "get": {
+        "description": "Active offers for the collection, from the highest price to the lowest; at equal price, older offers first. Page with limit and offset; total_count is the number of all matching offers.\nErrors: 422 — offset is below 0 or above 10000.",
         "tags": [
           "collection-offers"
         ],
-        "summary": "Get top collection offers (up to 10)",
+        "summary": "Get top collection offers (paginated)",
         "parameters": [
           {
             "description": "Collection ID",
@@ -624,8 +717,16 @@
             }
           },
           {
-            "description": "Limit (default 10, max 10)",
+            "description": "Limit (default 20, max 100)",
             "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Offset (default 0, max 10000)",
+            "name": "offset",
             "in": "query",
             "schema": {
               "type": "integer"
@@ -650,10 +751,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/dtocollectionoffers.FetchTopOut"
-                  }
+                  "$ref": "#/components/schemas/dtocollectionoffers.FetchTopOut"
                 }
               }
             }
@@ -679,7 +777,17 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/json": {
                 "schema": {
@@ -699,16 +807,133 @@
             }
           }
         },
-        "operationId": "get-collection-offers-collection-id-all"
-      }
-    },
-    "/partners/collection-offers/{collection_id}/top": {
-      "get": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "get-collection-offers-collection-id-all"
+      }
+    },
+    "/partners/collection-offers/{collection_id}/my": {
+      "get": {
+        "description": "Pending offers of the API key account on this collection, newest first, paginated.\nis_active, available_nfts and missing_amount use the live free balance: an unsecured offer is inactive while the free balance is below its price, and available_nfts is how many NFTs the balance covers right now.\ntotal_count and total_amount cover every offer matching state; summary covers all pending offers of the account on this collection.",
+        "tags": [
+          "collection-offers"
+        ],
+        "summary": "Get my offers on a collection",
+        "parameters": [
+          {
+            "description": "Collection ID",
+            "name": "collection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size (default 20, max 100)",
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Offset (max 10000)",
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "all (default), active or inactive",
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "active",
+                "inactive"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dtocollectionoffers.FetchSentOutWrapper"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Key missing or invalid. A key that does not exist or was reissued: `PARTNER_INVALID_KEY`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "operationId": "get-collection-offers-collection-id-my"
+      }
+    },
+    "/partners/collection-offers/{collection_id}/top": {
+      "get": {
         "description": "Returns the highest active offer for a specific collection.",
         "tags": [
           "collection-offers"
@@ -769,7 +994,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -789,16 +1014,16 @@
             }
           }
         },
-        "operationId": "get-collection-offers-collection-id-top"
-      }
-    },
-    "/partners/collection-offers/{offer_id}/accept": {
-      "post": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "get-collection-offers-collection-id-top"
+      }
+    },
+    "/partners/collection-offers/{offer_id}/accept": {
+      "post": {
         "description": "Accept an offer by providing NFT IDs to sell. NFTs must belong to the offer's collection\nRequired fields: amount (must match the offer price), nft_ids (1..50 unique ids).",
         "tags": [
           "collection-offers"
@@ -851,7 +1076,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -881,16 +1106,16 @@
             }
           }
         },
-        "operationId": "post-collection-offers-offer-id-accept"
-      }
-    },
-    "/partners/collections/attribute-floors": {
-      "get": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "post-collection-offers-offer-id-accept"
+      }
+    },
+    "/partners/collections/attribute-floors": {
+      "get": {
         "description": "Returns floor prices for all unique model attributes across collections.",
         "tags": [
           "collection-filters"
@@ -918,7 +1143,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -938,16 +1163,16 @@
             }
           }
         },
-        "operationId": "get-collections-attribute-floors"
-      }
-    },
-    "/partners/collections/backdrops/floors": {
-      "get": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "get-collections-attribute-floors"
+      }
+    },
+    "/partners/collections/backdrops/floors": {
+      "get": {
         "description": "Returns minimum listing prices grouped by backdrop type.",
         "tags": [
           "collection-filters"
@@ -985,7 +1210,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1005,16 +1230,16 @@
             }
           }
         },
-        "operationId": "get-collections-backdrops-floors"
-      }
-    },
-    "/partners/collections/floors": {
-      "get": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "get-collections-backdrops-floors"
+      }
+    },
+    "/partners/collections/floors": {
+      "get": {
         "description": "Returns minimum listing prices for each collection.",
         "tags": [
           "collection-filters"
@@ -1052,7 +1277,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1072,16 +1297,16 @@
             }
           }
         },
-        "operationId": "get-collections-floors"
-      }
-    },
-    "/partners/collections/models/backgrounds/floors": {
-      "get": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "get-collections-floors"
+      }
+    },
+    "/partners/collections/models/backgrounds/floors": {
+      "get": {
         "description": "Returns minimum listing prices for backdrops of specified models.",
         "tags": [
           "collection-filters"
@@ -1130,7 +1355,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1160,16 +1385,16 @@
             }
           }
         },
-        "operationId": "get-collections-models-backgrounds-floors"
-      }
-    },
-    "/partners/collections/preview": {
-      "get": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "get-collections-models-backgrounds-floors"
+      }
+    },
+    "/partners/collections/preview": {
+      "get": {
         "description": "Returns all collections with preview images and basic info. No pagination",
         "tags": [
           "collections"
@@ -1215,7 +1440,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1235,6 +1460,11 @@
             }
           }
         },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
         "operationId": "get-collections-preview"
       }
     },
@@ -1313,7 +1543,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1353,11 +1583,6 @@
     },
     "/partners/deposits": {
       "post": {
-        "security": [
-          {
-            "ApiKeyAuth": []
-          }
-        ],
         "description": "Generate a unique deposit ID for TON deposits. Use this ID in transaction memo",
         "tags": [
           "deposit"
@@ -1385,7 +1610,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1415,16 +1640,16 @@
             }
           }
         },
-        "operationId": "post-deposits"
-      }
-    },
-    "/partners/market/actions/": {
-      "get": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "post-deposits"
+      }
+    },
+    "/partners/market/actions/": {
+      "get": {
         "description": "Returns recent market actions (buys, sells, listings, etc.) with optional filters. sort_by=price asc is not supported and returns 422.",
         "tags": [
           "market"
@@ -1636,7 +1861,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1676,17 +1901,159 @@
             }
           }
         },
-        "operationId": "get-market-actions"
-      }
-    },
-    "/partners/market/config": {
-      "get": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
-        "description": "Returns market settings including commission rate, deposit wallet, and current TON/USDT rate",
+        "operationId": "get-market-actions"
+      }
+    },
+    "/partners/market/actions/after": {
+      "get": {
+        "description": "Market actions that happened after `after`, oldest first: a feed you can read without gaps or duplicates. Pass `next` from the response as `after` in the next request.\nIf `next` equals the time of the last action, more actions are waiting: request the next page right away. Such a page can hold fewer than `limit` actions: actions sharing a time with the next page come on it together. Otherwise nothing newer has happened yet and `next` is about 3 seconds before now.\nThe feed lags about 3 seconds behind: an action appears in it about 3 seconds after it happens. A cursor within these 3 seconds or in the future returns an empty list and `next` equal to `after` in UTC.\n`after` must be no older than 15 minutes. For older history use GET /partners/market/actions/.",
+        "tags": [
+          "market"
+        ],
+        "summary": "Get market actions after a cursor",
+        "operationId": "get-market-actions-after",
+        "parameters": [
+          {
+            "name": "action_types",
+            "in": "query",
+            "style": "form",
+            "explode": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "sell",
+                  "buy",
+                  "lucky_buy",
+                  "offer",
+                  "listing",
+                  "price_update",
+                  "delist",
+                  "transfer",
+                  "cancel",
+                  "reject",
+                  "loot_pack",
+                  "loot_pack_take_gift",
+                  "loot_pack_gram",
+                  "loot_pack_payout"
+                ],
+                "type": "string"
+              }
+            },
+            "description": "Action types to return; by default the market feed. `buy` and `sell` both return purchases."
+          },
+          {
+            "example": "2026-11-11T10:00:00.123456Z",
+            "name": "after",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cursor: return actions after this time. RFC 3339, fractional seconds and time zone offset allowed, no older than 15 minutes. Start with the current time, then pass `next` from the previous response."
+          },
+          {
+            "name": "collection_ids",
+            "in": "query",
+            "style": "form",
+            "explode": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Up to 5 collection IDs (UUID)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100
+            },
+            "description": "Maximum number of actions in the response. A value outside the range is treated as 100."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/usersactions.FetchMarketActionsAfterOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Key missing or invalid. A key that does not exist or was reissued: `PARTNER_INVALID_KEY`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is rejected. `after` is older than 15 minutes: `MARKET_CURSOR_EXPIRED`, start again from the current time. Other cases come without `code`, the reason is in the message: `after` is missing or not RFC 3339, an invalid collection ID, more than 5 collections, an unknown action type, a non-numeric `limit`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The feed is temporarily unavailable: `MARKET_FEED_UNAVAILABLE`. Retry the request later with the same `after`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ]
+      }
+    },
+    "/partners/market/config": {
+      "get": {
+        "description": "Returns market settings including commission rate, gift withdrawal fee per gift, deposit wallet, and current TON/USDT rate",
         "tags": [
           "market"
         ],
@@ -1713,7 +2080,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1733,16 +2100,16 @@
             }
           }
         },
-        "operationId": "get-market-config"
-      }
-    },
-    "/partners/nfts": {
-      "post": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "get-market-config"
+      }
+    },
+    "/partners/nfts": {
+      "post": {
         "description": "Attempts to purchase multiple NFTs. Returns detailed results including successful purchases and failed attempts with reasons. Supports partial purchases - if some NFTs are invalid or unaffordable, others will still be purchased.",
         "tags": [
           "nfts"
@@ -1780,7 +2147,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1810,16 +2177,16 @@
             }
           }
         },
-        "operationId": "post-nfts"
-      }
-    },
-    "/partners/nfts/bulk-list": {
-      "post": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "post-nfts"
+      }
+    },
+    "/partners/nfts/bulk-list": {
+      "post": {
         "description": "Put multiple NFTs on sale with individual prices in a single request",
         "tags": [
           "nfts"
@@ -1858,7 +2225,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1888,16 +2255,16 @@
             }
           }
         },
-        "operationId": "post-nfts-bulk-list"
-      }
-    },
-    "/partners/nfts/bulk-unlist": {
-      "post": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "post-nfts-bulk-list"
+      }
+    },
+    "/partners/nfts/bulk-unlist": {
+      "post": {
         "description": "Remove multiple NFTs from sale in a single request",
         "tags": [
           "nfts"
@@ -1936,7 +2303,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1966,16 +2333,16 @@
             }
           }
         },
-        "operationId": "post-nfts-bulk-unlist"
-      }
-    },
-    "/partners/nfts/owned": {
-      "get": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "post-nfts-bulk-unlist"
+      }
+    },
+    "/partners/nfts/owned": {
+      "get": {
         "description": "Returns NFTs owned by the authenticated user with optional filters.",
         "tags": [
           "nfts"
@@ -2212,7 +2579,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2242,16 +2609,16 @@
             }
           }
         },
-        "operationId": "get-nfts-owned"
-      }
-    },
-    "/partners/nfts/search": {
-      "get": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "get-nfts-owned"
+      }
+    },
+    "/partners/nfts/search": {
+      "get": {
         "description": "Search NFTs with various filters - by name, price range, and attributes.",
         "tags": [
           "nfts"
@@ -2488,7 +2855,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2518,16 +2885,16 @@
             }
           }
         },
-        "operationId": "get-nfts-search"
-      }
-    },
-    "/partners/nfts/stats": {
-      "get": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "get-nfts-search"
+      }
+    },
+    "/partners/nfts/stats": {
+      "get": {
         "description": "Returns counts of total, listed, and unlisted NFTs for the authenticated user",
         "tags": [
           "nfts"
@@ -2555,7 +2922,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2575,16 +2942,16 @@
             }
           }
         },
-        "operationId": "get-nfts-stats"
-      }
-    },
-    "/partners/nfts/transfer": {
-      "post": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "get-nfts-stats"
+      }
+    },
+    "/partners/nfts/transfer": {
+      "post": {
         "description": "Transfer NFTs (gifts) from the current user to another user by username or telegram ID. Supports anonymous transfer (no notification sent)",
         "tags": [
           "nfts"
@@ -2633,7 +3000,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2673,16 +3040,16 @@
             }
           }
         },
-        "operationId": "post-nfts-transfer"
-      }
-    },
-    "/partners/nfts/withdraw": {
-      "post": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "post-nfts-transfer"
+      }
+    },
+    "/partners/nfts/withdraw": {
+      "post": {
         "description": "Send NFT gifts to user's Telegram account. Returns withdrawal IDs to track status",
         "tags": [
           "nfts"
@@ -2721,7 +3088,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2751,16 +3118,16 @@
             }
           }
         },
-        "operationId": "post-nfts-withdraw"
-      }
-    },
-    "/partners/nfts/withdrawals/statuses": {
-      "get": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "post-nfts-withdraw"
+      }
+    },
+    "/partners/nfts/withdrawals/statuses": {
+      "get": {
         "description": "Check the status of pending or completed gift withdrawals",
         "tags": [
           "nfts"
@@ -2804,7 +3171,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2834,16 +3201,16 @@
             }
           }
         },
-        "operationId": "get-nfts-withdrawals-statuses"
-      }
-    },
-    "/partners/nfts/{nft_id}/list": {
-      "post": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "get-nfts-withdrawals-statuses"
+      }
+    },
+    "/partners/nfts/{nft_id}/list": {
+      "post": {
         "description": "Put a single NFT on sale at the specified price",
         "tags": [
           "nfts"
@@ -2885,7 +3252,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2915,16 +3282,16 @@
             }
           }
         },
-        "operationId": "post-nfts-nft-id-list"
-      }
-    },
-    "/partners/nfts/{nft_id}/unlist": {
-      "post": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "post-nfts-nft-id-list"
+      }
+    },
+    "/partners/nfts/{nft_id}/unlist": {
+      "post": {
         "description": "Remove a single NFT from sale",
         "tags": [
           "nfts"
@@ -2956,7 +3323,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2986,16 +3353,16 @@
             }
           }
         },
-        "operationId": "post-nfts-nft-id-unlist"
-      }
-    },
-    "/partners/users/actions": {
-      "get": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "post-nfts-nft-id-unlist"
+      }
+    },
+    "/partners/users/actions": {
+      "get": {
         "description": "Returns actions of the authenticated partner user (purchases, sales, listings, etc.). Useful for tracking when gifts are sold.",
         "tags": [
           "market"
@@ -3187,73 +3554,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/exerr.HttpError"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/exerr.HttpError"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal Server Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/exerr.HttpError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/partners/users/wallets/": {
-      "get": {
-        "security": [
-          {
-            "ApiKeyAuth": []
-          }
-        ],
-        "description": "Returns wallet balance and deposit address for the authenticated user",
-        "tags": [
-          "users_wallets"
-        ],
-        "summary": "Get user wallet info",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/userwallet.InfoOut"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Key missing or invalid. A key that does not exist or was reissued: `PARTNER_INVALID_KEY`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/exerr.HttpError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3283,16 +3584,82 @@
             }
           }
         },
-        "operationId": "get-users-wallets"
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ]
       }
     },
-    "/partners/users/wallets/withdraw": {
-      "post": {
+    "/partners/users/wallets/": {
+      "get": {
+        "description": "Returns wallet balance and deposit address for the authenticated user",
+        "tags": [
+          "users_wallets"
+        ],
+        "summary": "Get user wallet info",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/userwallet.InfoOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Key missing or invalid. A key that does not exist or was reissued: `PARTNER_INVALID_KEY`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          }
+        },
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "get-users-wallets"
+      }
+    },
+    "/partners/users/wallets/withdraw": {
+      "post": {
         "description": "Withdraw TON balance to an external wallet address",
         "tags": [
           "users_wallets"
@@ -3331,7 +3698,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3361,16 +3728,16 @@
             }
           }
         },
-        "operationId": "post-users-wallets-withdraw"
-      }
-    },
-    "/partners/users/wallets/withdrawals/statuses": {
-      "get": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "post-users-wallets-withdraw"
+      }
+    },
+    "/partners/users/wallets/withdrawals/statuses": {
+      "get": {
         "description": "Check the status of pending or completed TON withdrawals",
         "tags": [
           "users_wallets"
@@ -3414,7 +3781,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3444,16 +3811,16 @@
             }
           }
         },
-        "operationId": "get-users-wallets-withdrawals-statuses"
-      }
-    },
-    "/partners/users/{user_id}": {
-      "get": {
         "security": [
           {
             "ApiKeyAuth": []
           }
         ],
+        "operationId": "get-users-wallets-withdrawals-statuses"
+      }
+    },
+    "/partners/users/{user_id}": {
+      "get": {
         "description": "Checks if a user exists by provided Telegram ID.",
         "tags": [
           "users"
@@ -3502,7 +3869,7 @@
             }
           },
           "403": {
-            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired.",
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3532,7 +3899,627 @@
             }
           }
         },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
         "operationId": "get-users-user-id"
+      }
+    },
+    "/partners/offers/": {
+      "post": {
+        "description": "Places an offer on another user's gift on behalf of the key owner. The offer amount is frozen on the balance until the offer is accepted, rejected or canceled; each placement charges a 0.01 GRAM fee, which is not refunded.\nOne active offer of yours per gift: a repeated request for the same gift changes the amount of your offer, no sooner than a minute after the previous change (otherwise 429 with the remaining time). A gift holds up to 3 active offers: a new one must be higher than the lowest, which is then canceled and its amount returned.\nAmount from 0.5 to 100000 GRAM, at most 2 decimal places, below the gift price if it is listed. expiration_days is 1 or 7; without it the offer has no expiration.\nErrors: 422 — an amount condition is not met, the balance does not cover the amount and the fee, the gift is yours, withdrawn, not yet in Telegram or locked until its transfer date; the reason is in the message, there is no `code`.",
+        "tags": [
+          "offers"
+        ],
+        "summary": "Place an offer on a gift",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/httpoffer.OfferRequest"
+              }
+            }
+          },
+          "description": "Offer details",
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Key missing or invalid. A key that does not exist or was reissued: `PARTNER_INVALID_KEY`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "operationId": "post-offers"
+      }
+    },
+    "/partners/offers/nft/{nft_id}": {
+      "get": {
+        "tags": [
+          "offers"
+        ],
+        "summary": "Get top offers for your gift",
+        "parameters": [
+          {
+            "description": "ID of your gift.",
+            "name": "nft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/offer.FetchNftOffersOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Key missing or invalid. A key that does not exist or was reissued: `PARTNER_INVALID_KEY`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "operationId": "get-offers-nft-nft-id",
+        "description": "Up to 10 active offers on your gift, highest first, and the gift itself with its price and collection floor. Only the owner of the gift sees its offers: for someone else's gift the method returns 403."
+      }
+    },
+    "/partners/offers/placed": {
+      "get": {
+        "tags": [
+          "offers"
+        ],
+        "summary": "Get offers you placed",
+        "parameters": [
+          {
+            "description": "Number of offers per page, 1–100, 10 by default.",
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Number of offers to skip.",
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/model.UnifiedFetchPlacedOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Key missing or invalid. A key that does not exist or was reissued: `PARTNER_INVALID_KEY`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "operationId": "get-offers-placed",
+        "description": "Your active offers on other users' gifts, newest first."
+      }
+    },
+    "/partners/offers/received": {
+      "get": {
+        "tags": [
+          "offers"
+        ],
+        "summary": "Get offers received on your gifts and bundles",
+        "parameters": [
+          {
+            "description": "Number of gifts per page, 1–100, 10 by default.",
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Number of gifts to skip.",
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/model.UnifiedFetchReceivedOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Key missing or invalid. A key that does not exist or was reissued: `PARTNER_INVALID_KEY`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "operationId": "get-offers-received",
+        "description": "Your gifts that have active offers: one item per gift with its highest offer and the number of offers, gifts with newer offers first."
+      }
+    },
+    "/partners/offers/{offer_id}": {
+      "patch": {
+        "description": "Changes the amount of your active offer and, if expiration_days is passed, its expiration. The frozen amount is replaced by the new one and the 0.01 GRAM fee is charged again. No sooner than a minute after the previous change (otherwise 429 with the remaining time).\nAmount from 0.5 to 100000 GRAM, at most 2 decimal places, below the gift price if it is listed. expiration_days: 1 or 7 — the expiration is counted again from now, 0 — no expiration, omitted — the expiration is kept.\nErrors: 403 — not your offer; 404 — offer not found; 422 — an amount condition is not met or the balance is insufficient.",
+        "tags": [
+          "offers"
+        ],
+        "summary": "Update amount and expiration of an offer you placed",
+        "parameters": [
+          {
+            "description": "ID of your offer.",
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/httpoffer.UpdateOfferRequest"
+              }
+            }
+          },
+          "description": "Updated offer details",
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Key missing or invalid. A key that does not exist or was reissued: `PARTNER_INVALID_KEY`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "operationId": "patch-offers-offer-id"
+      }
+    },
+    "/partners/offers/{offer_id}/accept": {
+      "post": {
+        "description": "Sells your gift for the offer amount: the gift goes to the buyer, the amount minus the market fee goes to your balance. Pass the current offer amount: if the buyer has changed it, the offer is not accepted.\nErrors: 403 — the offer is not on your gift; 404 — offer not found; 409 — the gift has changed owner, is being withdrawn or is held by a purchase in progress; 422 — the offer has expired, is no longer active or the amount does not match.",
+        "tags": [
+          "offers"
+        ],
+        "summary": "Accept an offer received on your gift",
+        "parameters": [
+          {
+            "description": "ID of the offer on your gift.",
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/httpoffer.AcceptOfferRequest"
+              }
+            }
+          },
+          "description": "Offer amount verification",
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Key missing or invalid. A key that does not exist or was reissued: `PARTNER_INVALID_KEY`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "operationId": "post-offers-offer-id-accept"
+      }
+    },
+    "/partners/offers/{offer_id}/cancel": {
+      "post": {
+        "description": "Cancels your offer: the frozen amount returns to your balance, the 0.01 GRAM fee is not refunded.\nErrors: 403 — not your offer; 404 — offer not found; 422 — the offer is no longer active.",
+        "tags": [
+          "offers"
+        ],
+        "summary": "Cancel an offer you placed",
+        "parameters": [
+          {
+            "description": "ID of your offer.",
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Key missing or invalid. A key that does not exist or was reissued: `PARTNER_INVALID_KEY`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "operationId": "post-offers-offer-id-cancel"
+      }
+    },
+    "/partners/offers/{offer_id}/reject": {
+      "post": {
+        "description": "Rejects an offer on your gift: the frozen amount returns to the buyer.\nErrors: 403 — the offer is not on your gift; 404 — offer not found; 422 — the offer is no longer active.",
+        "tags": [
+          "offers"
+        ],
+        "summary": "Reject an offer received on your gift",
+        "parameters": [
+          {
+            "description": "ID of the offer on your gift.",
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Key missing or invalid. A key that does not exist or was reissued: `PARTNER_INVALID_KEY`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access to the API is closed. `PARTNER_KEY_DISABLED`: key disabled. `PARTNER_USER_BANNED`: account banned. `PARTNER_SUBSCRIPTION_REQUIRED`: no plan selected. `PARTNER_SUBSCRIPTION_EXPIRED`: subscription expired. `PARTNER_FREE_PLAN_CONDITIONS`: free plan conditions not met. `PARTNER_READ_ONLY`: write access is off for the key, methods other than GET only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/exerr.HttpError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "operationId": "post-offers-offer-id-reject"
       }
     }
   },
@@ -3747,6 +4734,10 @@
             "type": "string",
             "description": "Offer price per NFT in GRAM, decimal string."
           },
+          "available_nfts": {
+            "type": "integer",
+            "description": "How many NFTs the offer can buy right now. For an offer without a reserve (is_unsecured) it is limited by how many NFTs the buyer's free balance covers at the offer price."
+          },
           "collection": {
             "$ref": "#/components/schemas/dtocollectionoffers.CollectionInfo",
             "description": "Basic info about the offer's collection."
@@ -3781,7 +4772,7 @@
           },
           "sender_id": {
             "type": "integer",
-            "description": "Telegram ID of the user who placed the offer."
+            "description": "Telegram ID of the user who placed the offer. Present only when it is the user of the API key; other users are not shown."
           },
           "status": {
             "type": "string",
@@ -3801,7 +4792,7 @@
             "items": {
               "$ref": "#/components/schemas/dtocollectionoffers.CollectionOfferItem"
             },
-            "description": "Active offers for the collection, sorted by price from highest to lowest."
+            "description": "A page of active offers for the collection, from the highest price to the lowest; at equal price, older offers first."
           },
           "total_count": {
             "type": "integer",
@@ -3868,6 +4859,10 @@
           "message": {
             "type": "string",
             "description": "Human-readable error description."
+          },
+          "retry_after": {
+            "type": "integer",
+            "description": "Seconds to wait before retrying. Present on 429 responses with a cooldown, such as a repeated offer on the same gift within a minute."
           }
         }
       },
@@ -3915,6 +4910,10 @@
           "id": {
             "type": "string",
             "description": "Offer ID (UUID)."
+          },
+          "is_unsecured": {
+            "type": "boolean",
+            "description": "true: the price is not frozen; it is debited from the buyer's balance at the sale, and the offer is active while the free balance covers at least one NFT. false: the price of the remaining NFTs is frozen on the balance."
           },
           "max_nfts": {
             "type": "integer",
@@ -4495,7 +5494,8 @@
           "deposit_wallet",
           "rub_course",
           "usd_course",
-          "user_cashback"
+          "user_cashback",
+          "withdrawal_fee"
         ],
         "properties": {
           "commission": {
@@ -4520,6 +5520,10 @@
           "user_cashback": {
             "type": "string",
             "description": "Share of the market commission returned to the user as cashback on purchases, decimal string."
+          },
+          "withdrawal_fee": {
+            "type": "string",
+            "description": "Fee for withdrawing one gift, GRAM, decimal string; charged from the balance."
           }
         }
       },
@@ -4775,12 +5779,14 @@
         "type": "string",
         "enum": [
           "pending",
+          "eligible",
           "claimable",
           "paid",
           "forfeited"
         ],
         "x-enum-varnames": [
           "DepositBonusClaimPending",
+          "DepositBonusClaimEligible",
           "DepositBonusClaimClaimable",
           "DepositBonusClaimPaid",
           "DepositBonusClaimForfeited"
@@ -4811,7 +5817,7 @@
           },
           "initiator_user_id": {
             "type": "integer",
-            "description": "Telegram ID of the user who performed the action, e.g. the buyer or the sender of a transfer."
+            "description": "Telegram ID of the user who performed the action, e.g. the buyer or the sender of a transfer. Present only when it is the user of the API key; other users are not shown."
           },
           "max_nfts": {
             "type": "integer",
@@ -4840,7 +5846,7 @@
           },
           "target_user_id": {
             "type": "integer",
-            "description": "Telegram ID of the other party, e.g. the seller or the recipient of a transfer."
+            "description": "Telegram ID of the other party, e.g. the seller or the recipient of a transfer. Present only when it is the user of the API key; other users are not shown."
           },
           "type": {
             "$ref": "#/components/schemas/model.UserActionType",
@@ -5009,11 +6015,13 @@
         "type": "string",
         "enum": [
           "bot",
-          "user_bot"
+          "user_bot",
+          "onchain"
         ],
         "x-enum-varnames": [
           "NftImportSourceBot",
-          "NftImportSourceUserBot"
+          "NftImportSourceUserBot",
+          "NftImportSourceOnchain"
         ]
       },
       "model.NftStatus": {
@@ -5038,12 +6046,16 @@
         "enum": [
           "pending",
           "in_progress",
-          "resolved"
+          "resolved",
+          "on_hold",
+          "cancelled"
         ],
         "x-enum-varnames": [
           "TonWithdrawalStatusPending",
           "TonWithdrawalStatusInProgress",
-          "TonWithdrawalStatusResolved"
+          "TonWithdrawalStatusResolved",
+          "TonWithdrawalStatusOnHold",
+          "TonWithdrawalStatusCancelled"
         ]
       },
       "model.User": {
@@ -5213,11 +6225,11 @@
           },
           "recipient_id": {
             "type": "integer",
-            "description": "Telegram ID of the gift owner who received the offer."
+            "description": "Telegram ID of the gift owner who received the offer. Present only when it is the user of the API key; other users are not shown."
           },
           "sender_id": {
             "type": "integer",
-            "description": "Telegram ID of the user who made the offer."
+            "description": "Telegram ID of the user who made the offer. Present only when it is the user of the API key; other users are not shown."
           },
           "status": {
             "type": "string",
@@ -5447,6 +6459,16 @@
           "InvalidNftPriceChanged": "NFT price has changed",
           "InvalidNftSelfPurchase": "Attempt to purchase own NFT"
         },
+        "x-enum-descriptions": [
+          "NFT not found in the database",
+          "NFT is not listed for sale",
+          "NFT owner has changed",
+          "NFT price has changed",
+          "Attempt to purchase own NFT",
+          "Duplicate NFT ID in request",
+          "NFT not imported to Telegram",
+          ""
+        ],
         "x-enum-varnames": [
           "InvalidNftNotFound",
           "InvalidNftNotListed",
@@ -5568,6 +6590,10 @@
             },
             "description": "Gifts that were not transferred, with reasons."
           },
+          "hold_until": {
+            "description": "If the recipient is new for you, the transfer is held and done at this time, date-time in RFC 3339; until then transferred_count is 0 and the gifts stay with you. It can be canceled in the bot. Absent if the transfer is done right away.",
+            "type": "string"
+          },
           "recipient": {
             "$ref": "#/components/schemas/nft.TransferRecipientInfo",
             "description": "Recipient of the gifts."
@@ -5630,6 +6656,10 @@
             },
             "description": "IDs of gifts to withdraw to Telegram (UUID); the gifts must not be listed for sale."
           },
+          "onchain_destination": {
+            "type": "string",
+            "description": "TON address to send onchain gifts to. Required if gift_ids contain onchain gifts; ignored for the others."
+          },
           "recipient_id": {
             "type": "integer",
             "description": "Telegram ID of the user to send the gifts to; by default they go to the user's own Telegram account."
@@ -5646,6 +6676,21 @@
           "withdrawals_ids"
         ],
         "properties": {
+          "hold_until": {
+            "description": "If the gifts go to another user you have not sent gifts to before, the withdrawal is held and sent at this time, date-time in RFC 3339; it can be canceled in the bot until then. Absent if the gifts are sent right away.",
+            "type": "string"
+          },
+          "onchain_hold_until": {
+            "type": "string",
+            "description": "If onchain gifts go to an address not used by your account before, they are held and sent at this time, date-time in RFC 3339; absent otherwise."
+          },
+          "onchain_withdrawal_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "IDs of onchain gift withdrawals (UUID), one per gift."
+          },
           "withdrawals_ids": {
             "type": "array",
             "items": {
@@ -5734,6 +6779,26 @@
           }
         }
       },
+      "usersactions.FetchMarketActionsAfterOut": {
+        "type": "object",
+        "required": [
+          "actions",
+          "next"
+        ],
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/model.AnonymizedUserAction"
+            },
+            "description": "Actions after the cursor, oldest first; an empty list if there are none."
+          },
+          "next": {
+            "type": "string",
+            "description": "Cursor for the next request: pass it as `after`. Date-time in RFC 3339, UTC."
+          }
+        }
+      },
       "usersactions.FetchUserActionsOut": {
         "type": "object",
         "required": [
@@ -5798,6 +6863,10 @@
           "id"
         ],
         "properties": {
+          "hold_until": {
+            "description": "If the address was not used for your deposits or withdrawals earlier, the withdrawal is held and sent at this time, date-time in RFC 3339; it can be canceled in the bot until then. Absent if it is sent right away.",
+            "type": "string"
+          },
           "id": {
             "type": "string",
             "description": "Withdrawal ID (UUID) for checking its status."
@@ -5816,6 +6885,659 @@
               "$ref": "#/components/schemas/dwithdrawalsrepo.FetchStatusByIdOut"
             },
             "description": "Statuses of the requested withdrawals."
+          }
+        }
+      },
+      "httpoffer.AcceptOfferRequest": {
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string",
+            "description": "Current offer amount in GRAM as a decimal string: the offer is accepted only if it has not changed."
+          }
+        }
+      },
+      "httpoffer.OfferRequest": {
+        "type": "object",
+        "required": [
+          "offer"
+        ],
+        "properties": {
+          "offer": {
+            "type": "object",
+            "required": [
+              "nft_id",
+              "offer_price"
+            ],
+            "properties": {
+              "expiration_days": {
+                "type": "integer",
+                "enum": [
+                  1,
+                  7
+                ]
+              },
+              "nft_id": {
+                "type": "string"
+              },
+              "offer_price": {
+                "type": "string"
+              }
+            },
+            "description": "Offer: nft_id — gift ID; offer_price — amount in GRAM as a decimal string; expiration_days — 1 or 7, omitted for an offer without expiration."
+          }
+        }
+      },
+      "httpoffer.UpdateOfferRequest": {
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string",
+            "description": "New offer amount in GRAM as a decimal string."
+          },
+          "expiration_days": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              7
+            ],
+            "description": "1 or 7 — expiration counted again from now; 0 — no expiration; omitted — the current expiration is kept."
+          }
+        }
+      },
+      "model.Offer": {
+        "type": "object",
+        "required": [
+          "amount",
+          "created_at",
+          "id",
+          "nft_id",
+          "status",
+          "updated_at"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string",
+            "description": "Offer amount in GRAM as a decimal string."
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Time the offer was placed, date-time in RFC 3339."
+          },
+          "expires_at": {
+            "type": "string",
+            "description": "Offer expiration time, date-time in RFC 3339; absent if the offer has no expiration."
+          },
+          "id": {
+            "type": "string",
+            "description": "Offer ID."
+          },
+          "nft_id": {
+            "type": "string",
+            "description": "ID of the gift the offer is for."
+          },
+          "status": {
+            "$ref": "#/components/schemas/model.OfferStatus",
+            "description": "Offer status: pending (active), accepted, rejected or canceled."
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "Time the offer was last changed, date-time in RFC 3339."
+          }
+        }
+      },
+      "model.OfferNft": {
+        "type": "object",
+        "required": [
+          "collection_id",
+          "external_collection_number",
+          "id",
+          "is_owned",
+          "name",
+          "photo_url",
+          "status"
+        ],
+        "properties": {
+          "animation_url": {
+            "type": "string",
+            "description": "Gift animation URL; may be absent."
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/model.NftAttribute"
+            },
+            "description": "Gift attributes: model, backdrop, symbol."
+          },
+          "collection_id": {
+            "type": "string",
+            "description": "Collection ID."
+          },
+          "emoji_id": {
+            "type": "string",
+            "description": "Telegram custom emoji ID of the gift; may be absent."
+          },
+          "external_collection_number": {
+            "type": "integer",
+            "description": "Gift number in its Telegram collection."
+          },
+          "floor_price": {
+            "type": "string",
+            "description": "Floor price of the gift's collection in GRAM as a decimal string, 0 if unknown."
+          },
+          "has_animation": {
+            "type": "boolean",
+            "description": "Whether the gift has an animation."
+          },
+          "id": {
+            "type": "string",
+            "description": "Gift ID in Portals."
+          },
+          "is_owned": {
+            "type": "boolean",
+            "description": "Whether the gift belongs to the user of the API key."
+          },
+          "name": {
+            "type": "string",
+            "description": "Gift name."
+          },
+          "photo_url": {
+            "type": "string",
+            "description": "Gift image URL."
+          },
+          "price": {
+            "type": "string",
+            "description": "Listing price in GRAM as a decimal string; absent if the gift is not for sale."
+          },
+          "status": {
+            "$ref": "#/components/schemas/model.NftStatus",
+            "description": "Gift status: listed (for sale) or unlisted."
+          }
+        }
+      },
+      "model.OfferStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "accepted",
+          "rejected",
+          "canceled"
+        ],
+        "x-enum-varnames": [
+          "OfferPendingStatus",
+          "OfferAcceptedStatus",
+          "OfferRejectedStatus",
+          "OfferCanceledStatus"
+        ]
+      },
+      "model.PlacedOfferNft": {
+        "type": "object",
+        "required": [
+          "collection_id",
+          "external_collection_number",
+          "id",
+          "is_owned",
+          "name",
+          "photo_url",
+          "status"
+        ],
+        "properties": {
+          "animation_url": {
+            "type": "string",
+            "description": "Gift animation URL; may be absent."
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/model.NftAttribute"
+            },
+            "description": "Gift attributes: model, backdrop, symbol."
+          },
+          "collection_id": {
+            "type": "string",
+            "description": "Collection ID."
+          },
+          "emoji_id": {
+            "type": "string",
+            "description": "Telegram custom emoji ID of the gift; may be absent."
+          },
+          "external_collection_number": {
+            "type": "integer",
+            "description": "Gift number in its Telegram collection."
+          },
+          "floor_price": {
+            "type": "string",
+            "description": "Floor price of the gift's collection in GRAM as a decimal string, 0 if unknown."
+          },
+          "has_animation": {
+            "type": "boolean",
+            "description": "Whether the gift has an animation."
+          },
+          "id": {
+            "type": "string",
+            "description": "Gift ID in Portals."
+          },
+          "is_owned": {
+            "type": "boolean",
+            "description": "Whether the gift belongs to the user of the API key."
+          },
+          "name": {
+            "type": "string",
+            "description": "Gift name."
+          },
+          "photo_url": {
+            "type": "string",
+            "description": "Gift image URL."
+          },
+          "price": {
+            "type": "string",
+            "description": "Listing price in GRAM as a decimal string; absent if the gift is not for sale."
+          },
+          "status": {
+            "$ref": "#/components/schemas/model.NftStatus",
+            "description": "Gift status: listed (for sale) or unlisted."
+          }
+        }
+      },
+      "model.UnifiedDetailedOffer": {
+        "type": "object",
+        "required": [
+          "offer",
+          "offer_type"
+        ],
+        "properties": {
+          "nft": {
+            "$ref": "#/components/schemas/model.OfferNft",
+            "description": "Your gift that received the offers."
+          },
+          "offer": {
+            "$ref": "#/components/schemas/model.Offer",
+            "description": "The highest active offer on the gift."
+          },
+          "offer_type": {
+            "type": "string",
+            "description": "Offer type: nft — an offer on a gift."
+          },
+          "offers_count": {
+            "type": "integer",
+            "description": "Number of active offers on the gift."
+          }
+        }
+      },
+      "model.UnifiedFetchPlacedOut": {
+        "type": "object",
+        "required": [
+          "offers"
+        ],
+        "properties": {
+          "offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/model.UnifiedOffer"
+            },
+            "description": "Your active offers, newest first."
+          },
+          "total_amount": {
+            "type": "string",
+            "description": "Total amount of your active offers in GRAM as a decimal string, across all pages."
+          },
+          "total_count": {
+            "type": "integer",
+            "description": "Number of your active offers, across all pages."
+          }
+        }
+      },
+      "model.UnifiedFetchReceivedOut": {
+        "type": "object",
+        "required": [
+          "top_offers"
+        ],
+        "properties": {
+          "top_offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/model.UnifiedTopOfferDetails"
+            },
+            "description": "Your gifts with active offers: one item per gift, with its highest offer."
+          },
+          "total_amount": {
+            "type": "string",
+            "description": "Sum of the highest active offers on each of your gifts in GRAM as a decimal string, across all pages."
+          },
+          "total_count": {
+            "type": "integer",
+            "description": "Number of your gifts with active offers, across all pages."
+          }
+        }
+      },
+      "model.UnifiedOffer": {
+        "type": "object",
+        "required": [
+          "amount",
+          "created_at",
+          "id",
+          "offer_type",
+          "status"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string",
+            "description": "Offer amount in GRAM as a decimal string."
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Time the offer was placed, date-time in RFC 3339."
+          },
+          "expires_at": {
+            "type": "string",
+            "description": "Offer expiration time, date-time in RFC 3339; absent if the offer has no expiration."
+          },
+          "id": {
+            "type": "string",
+            "description": "Offer ID."
+          },
+          "nft": {
+            "$ref": "#/components/schemas/model.PlacedOfferNft",
+            "description": "The gift the offer is for."
+          },
+          "offer_type": {
+            "type": "string",
+            "description": "Offer type: nft — an offer on a gift."
+          },
+          "status": {
+            "type": "string",
+            "description": "Offer status: pending (active), accepted, rejected or canceled."
+          }
+        }
+      },
+      "model.UnifiedTopOfferDetails": {
+        "type": "object",
+        "required": [
+          "offer"
+        ],
+        "properties": {
+          "offer": {
+            "$ref": "#/components/schemas/model.UnifiedDetailedOffer",
+            "description": "The highest offer on one of your gifts."
+          }
+        }
+      },
+      "offer.FetchNftOffersOut": {
+        "type": "object",
+        "required": [
+          "nft",
+          "offers"
+        ],
+        "properties": {
+          "nft": {
+            "type": "object",
+            "required": [
+              "external_collection_number",
+              "id",
+              "name",
+              "photo_url"
+            ],
+            "properties": {
+              "animation_url": {
+                "type": "string"
+              },
+              "attributes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/model.NftAttribute"
+                }
+              },
+              "collection_id": {
+                "type": "string"
+              },
+              "emoji_id": {
+                "type": "string"
+              },
+              "external_collection_number": {
+                "type": "integer"
+              },
+              "floor_price": {
+                "type": "string"
+              },
+              "has_animation": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "photo_url": {
+                "type": "string"
+              },
+              "price": {
+                "type": "string"
+              },
+              "status": {
+                "$ref": "#/components/schemas/model.NftStatus"
+              }
+            },
+            "description": "Your gift."
+          },
+          "offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/model.Offer"
+            },
+            "description": "Up to 10 active offers on the gift, highest first."
+          }
+        }
+      },
+      "dtocollectionoffers.FetchSentOut": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "description": "Offer price per NFT in GRAM, decimal string."
+          },
+          "available_nfts": {
+            "type": "integer",
+            "description": "How many NFTs the offer can buy right now. For an offer without a reserve (is_unsecured) it is limited by how many NFTs the buyer's free balance covers at the offer price."
+          },
+          "collection": {
+            "$ref": "#/components/schemas/dtocollectionoffers.CollectionInfo",
+            "description": "Basic info about the offer's collection."
+          },
+          "collection_id": {
+            "type": "string",
+            "description": "ID of the collection the offer is for (UUID)."
+          },
+          "cost": {
+            "type": "string",
+            "description": "Price of the NFTs still to buy: amount × (max_nfts − current_nfts), GRAM, decimal string."
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Offer creation time, date-time in RFC 3339."
+          },
+          "current_nfts": {
+            "type": "integer",
+            "description": "Number of NFTs already bought under the offer."
+          },
+          "expires_at": {
+            "type": "string",
+            "description": "Offer expiration time, date-time in RFC 3339; null if the offer has no expiration."
+          },
+          "id": {
+            "type": "string",
+            "description": "Offer ID (UUID)."
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether sellers see the offer and can sell to it now. An offer without a reserve is inactive while the free balance is below its price; it is not canceled and becomes active again after a deposit."
+          },
+          "is_unsecured": {
+            "type": "boolean",
+            "description": "true: the price is not frozen; it is debited from the buyer's balance at the sale, and the offer is active while the free balance covers at least one NFT. false: the price of the remaining NFTs is frozen on the balance."
+          },
+          "max_nfts": {
+            "type": "integer",
+            "description": "Total number of NFTs the offer buys, including those already bought."
+          },
+          "missing_amount": {
+            "type": "string",
+            "description": "How much to deposit for an inactive offer without a reserve to become active again, GRAM, decimal string; \"0\" otherwise."
+          },
+          "scope": {
+            "$ref": "#/components/schemas/model.CollectionOfferScope",
+            "description": "Attribute filter of the offer; empty lists mean any NFT of the collection."
+          },
+          "sender_id": {
+            "type": "integer",
+            "description": "Telegram ID of the API key owner."
+          },
+          "status": {
+            "type": "string",
+            "description": "Offer status: pending (active), completed (all NFTs bought) or canceled."
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "Time of the last offer change, date-time in RFC 3339."
+          }
+        }
+      },
+      "dtocollectionoffers.FetchSentOutWrapper": {
+        "type": "object",
+        "properties": {
+          "offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/dtocollectionoffers.FetchSentOut"
+            },
+            "description": "Offers of the page, newest first."
+          },
+          "summary": {
+            "$ref": "#/components/schemas/dtocollectionoffers.FetchSentSummary",
+            "description": "Summary of all your pending offers on this collection, whatever state is passed."
+          },
+          "total_amount": {
+            "type": "string",
+            "description": "Total cost of the offers matching state, GRAM, decimal string."
+          },
+          "total_count": {
+            "type": "integer",
+            "description": "Number of offers matching state, across all pages."
+          }
+        }
+      },
+      "dtocollectionoffers.FetchSentSummary": {
+        "type": "object",
+        "properties": {
+          "active_count": {
+            "type": "integer",
+            "description": "Number of active offers."
+          },
+          "free_balance": {
+            "type": "string",
+            "description": "Your free balance now: the balance minus frozen funds, GRAM, decimal string."
+          },
+          "inactive_count": {
+            "type": "integer",
+            "description": "Number of inactive offers."
+          },
+          "max_price": {
+            "type": "string",
+            "description": "Highest price among offers without a reserve, GRAM, decimal string; \"0\" if there are none."
+          },
+          "missing_amount": {
+            "type": "string",
+            "description": "How much to deposit so that the free balance covers every offer without a reserve in full, GRAM, decimal string; \"0\" if it already does."
+          },
+          "offers_count": {
+            "type": "integer",
+            "description": "Number of pending offers."
+          },
+          "total_cost": {
+            "type": "string",
+            "description": "Cost of the NFTs still to buy across all pending offers, GRAM, decimal string."
+          }
+        }
+      },
+      "httptrustedapps.BestOfferQuery": {
+        "type": "object",
+        "properties": {
+          "backdrop": {
+            "type": "string",
+            "description": "Backdrop name of the gift. Required."
+          },
+          "collection_id": {
+            "type": "string",
+            "description": "ID of the gift collection (UUID). Required."
+          },
+          "model": {
+            "type": "string",
+            "description": "Model name of the gift. Required."
+          },
+          "symbol": {
+            "type": "string",
+            "description": "Symbol name of the gift. Optional: without it only offers that do not restrict the symbol match."
+          }
+        }
+      },
+      "httptrustedapps.BestOfferResult": {
+        "type": "object",
+        "properties": {
+          "backdrop": {
+            "type": "string",
+            "description": "Backdrop from the request."
+          },
+          "collection_id": {
+            "type": "string",
+            "description": "Collection ID from the request."
+          },
+          "model": {
+            "type": "string",
+            "description": "Model from the request."
+          },
+          "offer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/dtocollectionoffers.CollectionOfferItem"
+              }
+            ],
+            "nullable": true,
+            "description": "The highest matching collection offer you could sell this gift to now; null if there is none."
+          },
+          "symbol": {
+            "type": "string",
+            "description": "Symbol from the request; absent if it was not passed."
+          }
+        }
+      },
+      "httptrustedapps.BestOffersRequest": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/httptrustedapps.BestOfferQuery"
+            },
+            "description": "Gifts to find offers for, from 1 to 100."
+          }
+        }
+      },
+      "httptrustedapps.BestOffersResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/httptrustedapps.BestOfferResult"
+            },
+            "description": "One result per gift, in the request order."
           }
         }
       }
@@ -5848,6 +7570,9 @@
     },
     {
       "name": "users"
+    },
+    {
+      "name": "offers"
     },
     {
       "name": "arena"

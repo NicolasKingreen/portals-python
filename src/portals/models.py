@@ -71,6 +71,7 @@ class OfferCollection(PortalsResponse):
 
 class CollectionOffer(PortalsResponse):
     amount: Amount | None = Field(default=None)
+    available_nfts: int | None = Field(default=None)
     collection: OfferCollection | None = Field(default=None)
     collection_id: str | None = Field(default=None)
     created_at: datetime | None = Field(default=None)
@@ -82,6 +83,7 @@ class CollectionOffer(PortalsResponse):
     sender_id: int | None = Field(default=None)
     status: str | None = Field(default=None)
     updated_at: datetime | None = Field(default=None)
+    is_unsecured: bool | None = Field(default=None)
 
 
 class CollectionOffersResponse(PortalsResponse):
@@ -107,6 +109,7 @@ class TONWithdrawalStatusInfo(PortalsResponse):
 class ErrorResponse(PortalsResponse):
     code: str | None = Field(default=None)
     message: str | None = Field(default=None)
+    retry_after: int | None = Field(default=None)
 
 
 class OfferAttribute(PortalsRequest):
@@ -260,6 +263,7 @@ class MarketConfig(PortalsResponse):
     rub_course: Amount = Field()
     usd_course: Amount = Field()
     user_cashback: Amount = Field()
+    withdrawal_fee: Amount = Field()
 
 
 class SearchNFTsResponse(PortalsResponse):
@@ -332,6 +336,7 @@ class CollectionPreview(PortalsResponse):
 
 class DepositBonusClaimStatus(StrEnum):
     PENDING = "pending"
+    ELIGIBLE = "eligible"
     CLAIMABLE = "claimable"
     PAID = "paid"
     FORFEITED = "forfeited"
@@ -397,6 +402,7 @@ class NFTDepositBonus(PortalsResponse):
 class NFTImportSource(StrEnum):
     BOT = "bot"
     USER_BOT = "user_bot"
+    ONCHAIN = "onchain"
 
 
 class NFTStatus(StrEnum):
@@ -411,6 +417,8 @@ class TONWithdrawalStatus(StrEnum):
     PENDING = "pending"
     IN_PROGRESS = "in_progress"
     RESOLVED = "resolved"
+    ON_HOLD = "on_hold"
+    CANCELLED = "cancelled"
 
 
 class User(PortalsResponse):
@@ -563,6 +571,7 @@ class TransferGiftsRequest(PortalsRequest):
 
 class TransferGiftsResponse(PortalsResponse):
     failed_items: list[TransferFailure] | None = Field(default=None)
+    hold_until: datetime | None = Field(default=None)
     recipient: TransferRecipient | None = Field(default=None)
     transferred_count: int | None = Field(default=None)
 
@@ -582,11 +591,15 @@ class UpdatedNFT(PortalsResponse):
 
 class WithdrawGiftsRequest(PortalsRequest):
     gift_ids: list[str] | None = Field(default=None, min_length=1)
+    onchain_destination: str | None = Field(default=None)
     recipient_id: int | None = Field(default=None)
     unsafe_transfer: bool | None = Field(default=None)
 
 
 class WithdrawGiftsResponse(PortalsResponse):
+    hold_until: datetime | None = Field(default=None)
+    onchain_hold_until: datetime | None = Field(default=None)
+    onchain_withdrawal_ids: list[str] | None = Field(default=None)
     withdrawals_ids: list[int] = Field()
 
 
@@ -619,6 +632,11 @@ class MarketActionsResponse(PortalsResponse):
     actions: list[MarketAction] = Field()
 
 
+class MarketActionsAfterResponse(PortalsResponse):
+    actions: list[MarketAction] = Field()
+    next: datetime = Field()
+
+
 class UserActionsResponse(PortalsResponse):
     actions: list[UserAction] = Field()
 
@@ -638,6 +656,7 @@ class WithdrawTONRequest(PortalsRequest):
 
 
 class TONWithdrawal(PortalsResponse):
+    hold_until: datetime | None = Field(default=None)
     id: str = Field()
 
 
@@ -645,7 +664,173 @@ class TONWithdrawalStatuses(PortalsResponse):
     status: list[TONWithdrawalStatusInfo] = Field()
 
 
+class AcceptGiftOfferRequest(PortalsRequest):
+    amount: Amount = Field()
+
+
+class GiftOfferInput(PortalsRequest):
+    expiration_days: Literal[1, 7] | None = Field(default=None)
+    nft_id: str = Field()
+    offer_price: Amount = Field()
+
+
+class GiftOfferRequest(PortalsRequest):
+    offer: GiftOfferInput = Field()
+
+
+class UpdateGiftOfferRequest(PortalsRequest):
+    amount: Amount = Field()
+    expiration_days: Literal[0, 1, 7] | None = Field(default=None)
+
+
+class GiftOffer(PortalsResponse):
+    amount: Amount = Field()
+    created_at: datetime = Field()
+    expires_at: datetime | None = Field(default=None)
+    id: str = Field()
+    nft_id: str = Field()
+    status: GiftOfferStatus = Field()
+    updated_at: datetime = Field()
+
+
+class OfferNFT(PortalsResponse):
+    animation_url: str | None = Field(default=None)
+    attributes: list[NFTAttribute] | None = Field(default=None)
+    collection_id: str = Field()
+    emoji_id: str | None = Field(default=None)
+    external_collection_number: int = Field()
+    floor_price: Amount | None = Field(default=None)
+    has_animation: bool | None = Field(default=None)
+    id: str = Field()
+    is_owned: bool = Field()
+    name: str = Field()
+    photo_url: str = Field()
+    price: Amount | None = Field(default=None)
+    status: NFTStatus = Field()
+
+
+class GiftOfferStatus(StrEnum):
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+    CANCELED = "canceled"
+
+
+class ReceivedOfferDetail(PortalsResponse):
+    nft: OfferNFT | None = Field(default=None)
+    offer: GiftOffer = Field()
+    offer_type: str = Field()
+    offers_count: int | None = Field(default=None)
+
+
+class PlacedOffersResponse(PortalsResponse):
+    offers: list[PlacedOffer] = Field()
+    total_amount: Amount | None = Field(default=None)
+    total_count: int | None = Field(default=None)
+
+
+class ReceivedOffersResponse(PortalsResponse):
+    top_offers: list[ReceivedOffer] = Field()
+    total_amount: Amount | None = Field(default=None)
+    total_count: int | None = Field(default=None)
+
+
+class PlacedOffer(PortalsResponse):
+    amount: Amount = Field()
+    created_at: datetime = Field()
+    expires_at: datetime | None = Field(default=None)
+    id: str = Field()
+    nft: OfferNFT | None = Field(default=None)
+    offer_type: str = Field()
+    status: str = Field()
+
+
+class ReceivedOffer(PortalsResponse):
+    offer: ReceivedOfferDetail = Field()
+
+
+class GiftOffersNFT(PortalsResponse):
+    animation_url: str | None = Field(default=None)
+    attributes: list[NFTAttribute] | None = Field(default=None)
+    collection_id: str | None = Field(default=None)
+    emoji_id: str | None = Field(default=None)
+    external_collection_number: int = Field()
+    floor_price: Amount | None = Field(default=None)
+    has_animation: bool | None = Field(default=None)
+    id: str = Field()
+    name: str = Field()
+    photo_url: str = Field()
+    price: Amount | None = Field(default=None)
+    status: NFTStatus | None = Field(default=None)
+
+
+class GiftOffersResponse(PortalsResponse):
+    nft: GiftOffersNFT = Field()
+    offers: list[GiftOffer] = Field()
+
+
+class MyCollectionOffer(PortalsResponse):
+    amount: Amount | None = Field(default=None)
+    available_nfts: int | None = Field(default=None)
+    collection: OfferCollection | None = Field(default=None)
+    collection_id: str | None = Field(default=None)
+    cost: Amount | None = Field(default=None)
+    created_at: datetime | None = Field(default=None)
+    current_nfts: int | None = Field(default=None)
+    expires_at: datetime | None = Field(default=None)
+    id: str | None = Field(default=None)
+    is_active: bool | None = Field(default=None)
+    is_unsecured: bool | None = Field(default=None)
+    max_nfts: int | None = Field(default=None)
+    missing_amount: Amount | None = Field(default=None)
+    scope: CollectionOfferScope | None = Field(default=None)
+    sender_id: int | None = Field(default=None)
+    status: str | None = Field(default=None)
+    updated_at: datetime | None = Field(default=None)
+
+
+class MyCollectionOffersResponse(PortalsResponse):
+    offers: list[MyCollectionOffer] | None = Field(default=None)
+    summary: CollectionOffersSummary | None = Field(default=None)
+    total_amount: Amount | None = Field(default=None)
+    total_count: int | None = Field(default=None)
+
+
+class CollectionOffersSummary(PortalsResponse):
+    active_count: int | None = Field(default=None)
+    free_balance: Amount | None = Field(default=None)
+    inactive_count: int | None = Field(default=None)
+    max_price: Amount | None = Field(default=None)
+    missing_amount: Amount | None = Field(default=None)
+    offers_count: int | None = Field(default=None)
+    total_cost: Amount | None = Field(default=None)
+
+
+class BestOfferQuery(PortalsRequest):
+    backdrop: str | None = Field(default=None)
+    collection_id: str | None = Field(default=None)
+    model: str | None = Field(default=None)
+    symbol: str | None = Field(default=None)
+
+
+class BestOfferResult(PortalsResponse):
+    backdrop: str | None = Field(default=None)
+    collection_id: str | None = Field(default=None)
+    model: str | None = Field(default=None)
+    offer: CollectionOffer | None = Field(default=None)
+    symbol: str | None = Field(default=None)
+
+
+class BestOffersRequest(PortalsRequest):
+    items: list[BestOfferQuery] | None = Field(default=None)
+
+
+class BestOffersResponse(PortalsResponse):
+    items: list[BestOfferResult] | None = Field(default=None)
+
+
 __all__ = [
+    "AcceptGiftOfferRequest",
     "AcceptOfferRequest",
     "ActionCollection",
     "ActionNFT",
@@ -663,6 +848,10 @@ __all__ = [
     "AttributeFloorPrices",
     "AttributeFloors",
     "AttributeFloorsResponse",
+    "BestOfferQuery",
+    "BestOfferResult",
+    "BestOffersRequest",
+    "BestOffersResponse",
     "BulkDelistRequest",
     "BulkListRequest",
     "BulkListingResult",
@@ -682,6 +871,7 @@ __all__ = [
     "CollectionOffer",
     "CollectionOfferScope",
     "CollectionOffersResponse",
+    "CollectionOffersSummary",
     "CollectionPreview",
     "CollectionsPreviewResponse",
     "CreateOfferRequest",
@@ -690,13 +880,22 @@ __all__ = [
     "ErrorResponse",
     "FailedNFT",
     "FloorPricesResponse",
+    "GiftOffer",
+    "GiftOfferInput",
+    "GiftOfferRequest",
+    "GiftOfferStatus",
+    "GiftOffersNFT",
+    "GiftOffersResponse",
     "InvalidNFT",
     "InvalidNFTReason",
     "ListNFTRequest",
     "MarketAction",
+    "MarketActionsAfterResponse",
     "MarketActionsResponse",
     "MarketConfig",
     "ModelBackgroundFloorsResponse",
+    "MyCollectionOffer",
+    "MyCollectionOffersResponse",
     "NFT",
     "NFTAttribute",
     "NFTAttributeType",
@@ -708,9 +907,15 @@ __all__ = [
     "OfferAttribute",
     "OfferCollection",
     "OfferCollectionsResponse",
+    "OfferNFT",
     "OfferUpdateFailure",
     "OwnedNFTsResponse",
+    "PlacedOffer",
+    "PlacedOffersResponse",
     "PurchaseResult",
+    "ReceivedOffer",
+    "ReceivedOfferDetail",
+    "ReceivedOffersResponse",
     "SearchNFTsResponse",
     "TONWithdrawal",
     "TONWithdrawalStatus",
@@ -720,6 +925,7 @@ __all__ = [
     "TransferGiftsRequest",
     "TransferGiftsResponse",
     "TransferRecipient",
+    "UpdateGiftOfferRequest",
     "UpdatedNFT",
     "User",
     "UserAction",

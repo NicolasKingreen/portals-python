@@ -12,6 +12,7 @@ from ._transport import AsyncTransport, SyncTransport
 from .resources.arena import Arena, AsyncArena
 from .resources.collection_offers import AsyncCollectionOffers, CollectionOffers
 from .resources.collections import AsyncCollections, Collections
+from .resources.gift_offers import AsyncGiftOffers, GiftOffers
 from .resources.market import AsyncMarket, Market
 from .resources.nfts import AsyncNFTs, NFTs
 from .resources.users import AsyncUsers, Users
@@ -52,6 +53,7 @@ class PortalsClient:
     Attributes:
         arena: Arena rooms, inventory, and bets.
         offers: Collection offers.
+        gift_offers: Offers on individual gifts.
         collections: Collection previews, metrics, and floor prices.
         market: Marketplace configuration and activity.
         nfts: NFT search, ownership, trading, and withdrawals.
@@ -61,6 +63,7 @@ class PortalsClient:
 
     arena: Arena
     offers: CollectionOffers
+    gift_offers: GiftOffers
     collections: Collections
     market: Market
     nfts: NFTs
@@ -90,6 +93,7 @@ class PortalsClient:
         )
         self.arena = Arena(self._transport)
         self.offers = CollectionOffers(self._transport)
+        self.gift_offers = GiftOffers(self._transport)
         self.collections = Collections(self._transport)
         self.market = Market(self._transport)
         self.nfts = NFTs(self._transport)
@@ -182,6 +186,7 @@ class AsyncPortalsClient:
     Attributes:
         arena: Arena rooms, inventory, and bets.
         offers: Collection offers.
+        gift_offers: Offers on individual gifts.
         collections: Collection previews, metrics, and floor prices.
         market: Marketplace configuration and activity.
         nfts: NFT search, ownership, trading, and withdrawals.
@@ -191,6 +196,7 @@ class AsyncPortalsClient:
 
     arena: AsyncArena
     offers: AsyncCollectionOffers
+    gift_offers: AsyncGiftOffers
     collections: AsyncCollections
     market: AsyncMarket
     nfts: AsyncNFTs
@@ -220,6 +226,7 @@ class AsyncPortalsClient:
         )
         self.arena = AsyncArena(self._transport)
         self.offers = AsyncCollectionOffers(self._transport)
+        self.gift_offers = AsyncGiftOffers(self._transport)
         self.collections = AsyncCollections(self._transport)
         self.market = AsyncMarket(self._transport)
         self.nfts = AsyncNFTs(self._transport)

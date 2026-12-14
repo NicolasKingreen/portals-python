@@ -12,6 +12,7 @@ import pytest
 
 from portals import (
     AsyncPortalsClient,
+    BestOfferQuery,
     BulkUpdateOfferItem,
     BuyDetail,
     NFTPriceDetail,
@@ -64,7 +65,7 @@ CASES: tuple[Case, ...] = (
         response_json={"acceptedAmount": "5.5", "betId": "b1", "gameId": 10},
         expected_json={"room_id": 1, "bet_type": "ton", "amount": "5.5"},
     ),
-    # Collection offers (7)
+    # Collection offers (9)
     Case(
         spec_method="POST",
         spec_path="/partners/collection-offers/",
@@ -123,14 +124,76 @@ CASES: tuple[Case, ...] = (
         response_json={"collections": [], "total_count": 0},
     ),
     Case(
+        spec_method="POST",
+        spec_path="/partners/collection-offers/best",
+        expected_path="/partners/collection-offers/best",
+        sync_call=lambda c: c.offers.best(
+            [
+                BestOfferQuery(
+                    collection_id="col-1",
+                    model="Gold",
+                    backdrop="Black",
+                    symbol="Star",
+                )
+            ]
+        ),
+        async_call=lambda c: c.offers.best(
+            [
+                BestOfferQuery(
+                    collection_id="col-1",
+                    model="Gold",
+                    backdrop="Black",
+                    symbol="Star",
+                )
+            ]
+        ),
+        response_status=200,
+        response_json={
+            "items": [
+                {
+                    "backdrop": "Black",
+                    "collection_id": "col-1",
+                    "model": "Gold",
+                    "offer": None,
+                    "symbol": "Star",
+                }
+            ]
+        },
+        expected_json={
+            "items": [
+                {
+                    "backdrop": "Black",
+                    "collection_id": "col-1",
+                    "model": "Gold",
+                    "symbol": "Star",
+                }
+            ]
+        },
+    ),
+    Case(
+        spec_method="GET",
+        spec_path="/partners/collection-offers/{collection_id}/my",
+        expected_path="/partners/collection-offers/col-1/my",
+        sync_call=lambda c: c.offers.my("col-1", limit=5, offset=0, state="active"),
+        async_call=lambda c: c.offers.my("col-1", limit=5, offset=0, state="active"),
+        response_status=200,
+        response_json={
+            "offers": [],
+            "summary": {"active_count": 0, "free_balance": "10.0"},
+            "total_amount": "0",
+            "total_count": 0,
+        },
+        expected_params={"limit": "5", "offset": "0", "state": "active"},
+    ),
+    Case(
         spec_method="GET",
         spec_path="/partners/collection-offers/{collection_id}/all",
         expected_path="/partners/collection-offers/col-1/all",
-        sync_call=lambda c: c.offers.all("col-1", limit=5, scope="broad"),
-        async_call=lambda c: c.offers.all("col-1", limit=5, scope="broad"),
+        sync_call=lambda c: c.offers.all("col-1", limit=5, offset=0, scope="broad"),
+        async_call=lambda c: c.offers.all("col-1", limit=5, offset=0, scope="broad"),
         response_status=200,
-        response_json=[{"offers": [], "total_count": 0}],
-        expected_params={"limit": "5", "scope": "broad"},
+        response_json={"offers": [], "total_count": 0},
+        expected_params={"limit": "5", "offset": "0", "scope": "broad"},
     ),
     Case(
         spec_method="GET",
@@ -215,7 +278,7 @@ CASES: tuple[Case, ...] = (
         },
         expected_params={"group_by": "day"},
     ),
-    # Market (2)
+    # Market (3)
     Case(
         spec_method="GET",
         spec_path="/partners/market/config",
@@ -230,6 +293,7 @@ CASES: tuple[Case, ...] = (
             "rub_course": "300.0",
             "usd_course": "3.2",
             "user_cashback": "0.01",
+            "withdrawal_fee": "1.25",
         },
     ),
     Case(
@@ -241,6 +305,161 @@ CASES: tuple[Case, ...] = (
         response_status=200,
         response_json={"actions": []},
         expected_params={"limit": "10", "offset": "0", "min_price": "1.5"},
+    ),
+    Case(
+        spec_method="GET",
+        spec_path="/partners/market/actions/after",
+        expected_path="/partners/market/actions/after",
+        sync_call=lambda c: c.market.actions_after(
+            "2026-12-14T12:00:00Z",
+            action_types=["listing"],
+            collection_ids=["col-1"],
+            limit=50,
+        ),
+        async_call=lambda c: c.market.actions_after(
+            "2026-12-14T12:00:00Z",
+            action_types=["listing"],
+            collection_ids=["col-1"],
+            limit=50,
+        ),
+        response_status=200,
+        response_json={"actions": [], "next": "2026-12-14T12:00:03Z"},
+        expected_params={
+            "after": "2026-12-14T12:00:00Z",
+            "action_types": "listing",
+            "collection_ids": "col-1",
+            "limit": "50",
+        },
+    ),
+    # Gift offers (8)
+    Case(
+        spec_method="POST",
+        spec_path="/partners/offers/",
+        expected_path="/partners/offers/",
+        sync_call=lambda c: c.gift_offers.place(
+            nft_id="nft-1", offer_price="5.5", expiration_days=7
+        ),
+        async_call=lambda c: c.gift_offers.place(
+            nft_id="nft-1", offer_price="5.5", expiration_days=7
+        ),
+        response_status=204,
+        response_json=None,
+        expected_json={"offer": {"nft_id": "nft-1", "offer_price": "5.5", "expiration_days": 7}},
+    ),
+    Case(
+        spec_method="GET",
+        spec_path="/partners/offers/nft/{nft_id}",
+        expected_path="/partners/offers/nft/nft-1",
+        sync_call=lambda c: c.gift_offers.for_nft("nft-1"),
+        async_call=lambda c: c.gift_offers.for_nft("nft-1"),
+        response_status=200,
+        response_json={
+            "nft": {
+                "id": "nft-1",
+                "external_collection_number": 7,
+                "name": "Plush",
+                "photo_url": "https://example.test/n.png",
+            },
+            "offers": [
+                {
+                    "id": "off-1",
+                    "nft_id": "nft-1",
+                    "amount": "5.5",
+                    "status": "pending",
+                    "created_at": "2026-12-14T10:00:00Z",
+                    "updated_at": "2026-12-14T10:00:00Z",
+                }
+            ],
+        },
+    ),
+    Case(
+        spec_method="GET",
+        spec_path="/partners/offers/placed",
+        expected_path="/partners/offers/placed",
+        sync_call=lambda c: c.gift_offers.placed(limit=5, offset=0),
+        async_call=lambda c: c.gift_offers.placed(limit=5, offset=0),
+        response_status=200,
+        response_json={
+            "offers": [
+                {
+                    "amount": "5.0",
+                    "created_at": "2026-12-14T10:00:00Z",
+                    "id": "off-1",
+                    "offer_type": "nft",
+                    "status": "pending",
+                }
+            ],
+            "total_amount": "5.0",
+            "total_count": 1,
+        },
+        expected_params={"limit": "5", "offset": "0"},
+    ),
+    Case(
+        spec_method="GET",
+        spec_path="/partners/offers/received",
+        expected_path="/partners/offers/received",
+        sync_call=lambda c: c.gift_offers.received(limit=5, offset=0),
+        async_call=lambda c: c.gift_offers.received(limit=5, offset=0),
+        response_status=200,
+        response_json={
+            "top_offers": [
+                {
+                    "offer": {
+                        "offer_type": "nft",
+                        "offers_count": 1,
+                        "offer": {
+                            "amount": "5.0",
+                            "created_at": "2026-12-14T10:00:00Z",
+                            "id": "off-1",
+                            "nft_id": "nft-1",
+                            "status": "pending",
+                            "updated_at": "2026-12-14T10:00:00Z",
+                        },
+                    }
+                }
+            ],
+            "total_amount": "5.0",
+            "total_count": 1,
+        },
+        expected_params={"limit": "5", "offset": "0"},
+    ),
+    Case(
+        spec_method="PATCH",
+        spec_path="/partners/offers/{offer_id}",
+        expected_path="/partners/offers/off-1",
+        sync_call=lambda c: c.gift_offers.update("off-1", amount="6.0", expiration_days=0),
+        async_call=lambda c: c.gift_offers.update("off-1", amount="6.0", expiration_days=0),
+        response_status=204,
+        response_json=None,
+        expected_json={"amount": "6.0", "expiration_days": 0},
+    ),
+    Case(
+        spec_method="POST",
+        spec_path="/partners/offers/{offer_id}/accept",
+        expected_path="/partners/offers/off-1/accept",
+        sync_call=lambda c: c.gift_offers.accept("off-1", amount="6.0"),
+        async_call=lambda c: c.gift_offers.accept("off-1", amount="6.0"),
+        response_status=204,
+        response_json=None,
+        expected_json={"amount": "6.0"},
+    ),
+    Case(
+        spec_method="POST",
+        spec_path="/partners/offers/{offer_id}/cancel",
+        expected_path="/partners/offers/off-1/cancel",
+        sync_call=lambda c: c.gift_offers.cancel("off-1"),
+        async_call=lambda c: c.gift_offers.cancel("off-1"),
+        response_status=204,
+        response_json=None,
+    ),
+    Case(
+        spec_method="POST",
+        spec_path="/partners/offers/{offer_id}/reject",
+        expected_path="/partners/offers/off-1/reject",
+        sync_call=lambda c: c.gift_offers.reject("off-1"),
+        async_call=lambda c: c.gift_offers.reject("off-1"),
+        response_status=204,
+        response_json=None,
     ),
     # NFTs (11)
     Case(
@@ -316,11 +535,23 @@ CASES: tuple[Case, ...] = (
         spec_method="POST",
         spec_path="/partners/nfts/withdraw",
         expected_path="/partners/nfts/withdraw",
-        sync_call=lambda c: c.nfts.withdraw(["nft-1"], recipient_id=42),
-        async_call=lambda c: c.nfts.withdraw(["nft-1"], recipient_id=42),
+        sync_call=lambda c: c.nfts.withdraw(
+            ["nft-1"], onchain_destination="EQD...", recipient_id=42
+        ),
+        async_call=lambda c: c.nfts.withdraw(
+            ["nft-1"], onchain_destination="EQD...", recipient_id=42
+        ),
         response_status=200,
-        response_json={"withdrawals_ids": [101]},
-        expected_json={"gift_ids": ["nft-1"], "recipient_id": 42},
+        response_json={
+            "withdrawals_ids": [101],
+            "onchain_withdrawal_ids": ["ow-1"],
+            "onchain_hold_until": "2026-12-14T12:00:00Z",
+        },
+        expected_json={
+            "gift_ids": ["nft-1"],
+            "onchain_destination": "EQD...",
+            "recipient_id": 42,
+        },
     ),
     Case(
         spec_method="GET",
@@ -456,7 +687,7 @@ def test_cases_cover_every_openapi_operation() -> None:
     }
     tested_ops = {(case.spec_method, case.spec_path) for case in CASES}
     assert tested_ops == spec_ops
-    assert len(tested_ops) == 35
+    assert len(tested_ops) == 46
 
 
 def test_client_side_parameter_validation() -> None:
@@ -473,10 +704,32 @@ def test_client_side_parameter_validation() -> None:
 
         with pytest.raises(ValueError, match="offers must not contain duplicate IDs"):
             client.offers.bulk_update([BulkUpdateOfferItem(id="o1"), BulkUpdateOfferItem(id="o1")])
-        with pytest.raises(ValueError, match="limit must be between 1 and 10"):
-            client.offers.all("col", limit=11)
+        with pytest.raises(ValueError, match="limit must be between 1 and 100"):
+            client.offers.all("col", limit=101)
+        with pytest.raises(ValueError, match="offset must be between 0 and 10000"):
+            client.offers.all("col", offset=10001)
+        with pytest.raises(ValueError, match="items must contain between 1 and 100 items"):
+            client.offers.best([])
+        with pytest.raises(
+            ValueError, match="each item requires collection_id, model, and backdrop"
+        ):
+            client.offers.best([BestOfferQuery(collection_id="col")])
+        with pytest.raises(ValueError, match="limit must be between 1 and 100"):
+            client.offers.my("col", limit=101)
         with pytest.raises(ValueError, match="nft_ids must not contain duplicates"):
             client.offers.accept("o1", amount="5", nft_ids=["n1", "n1"])
+
+        with pytest.raises(ValueError, match="after must not be empty"):
+            client.market.actions_after(" ")
+        with pytest.raises(ValueError, match="collection_ids must contain at most 5 items"):
+            client.market.actions_after("2026-12-14T12:00:00Z", collection_ids=list("123456"))
+        with pytest.raises(ValueError, match="limit must be between 1 and 100"):
+            client.market.actions_after("2026-12-14T12:00:00Z", limit=101)
+
+        with pytest.raises(ValueError, match="limit must be between 1 and 100"):
+            client.gift_offers.placed(limit=101)
+        with pytest.raises(ValueError, match="limit must be between 1 and 100"):
+            client.gift_offers.received(limit=0)
 
         with pytest.raises(ValueError, match="models must not be empty"):
             client.collections.model_background_floors([])

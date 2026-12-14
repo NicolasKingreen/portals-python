@@ -68,6 +68,26 @@ def test_error_mapping(
         assert err.rate_limit.reset_seconds == 30
 
 
+def test_error_exposes_retry_after() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
+            429,
+            json={"code": "RATE_LIMITED", "message": "slow down", "retry_after": 12},
+            request=request,
+        )
+
+    transport = httpx2.MockTransport(handler)
+    with PortalsClient("key", client=httpx2.Client(transport=transport), max_retries=0) as client:
+        with pytest.raises(RateLimitError) as exc_info:
+            client.gift_offers.update("off-1", amount="5")
+        assert exc_info.value.retry_after == 12
+        assert exc_info.value.response == {
+            "code": "RATE_LIMITED",
+            "message": "slow down",
+            "retry_after": 12,
+        }
+
+
 def test_error_with_plain_text_and_empty_body() -> None:
     def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.path == "/partners/text":

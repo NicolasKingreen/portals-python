@@ -53,6 +53,7 @@ class APIError(PortalsError):
         code: str | None = None,
         response: Any = None,
         rate_limit: RateLimit | None = None,
+        retry_after: int | None = None,
     ) -> None:
         super().__init__(message)
         self.message = message
@@ -60,6 +61,7 @@ class APIError(PortalsError):
         self.code = code
         self.response = response
         self.rate_limit = rate_limit
+        self.retry_after = retry_after
 
 
 class AuthenticationError(APIError):

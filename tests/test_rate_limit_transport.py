@@ -96,6 +96,36 @@ def test_throttled_read_is_retried() -> None:
     assert pacer.cooldowns == [1.0]
 
 
+def test_throttled_read_uses_retry_after_without_rate_limit_headers() -> None:
+    calls: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        calls.append(request)
+        if len(calls) == 1:
+            return httpx2.Response(
+                429,
+                json={"code": "RATE_LIMITED", "message": "slow down", "retry_after": 3},
+                request=request,
+            )
+        return _ok(request)
+
+    pacer = FakePacer()
+    http = httpx2.Client(transport=httpx2.MockTransport(handler))
+    transport = SyncTransport(
+        "key",
+        base_url="https://example.test",
+        timeout=5.0,
+        client=http,
+        rate_limiter=pacer,
+        max_retries=1,
+    )
+    transport.request("GET", "/partners/users/wallets/")
+    http.close()
+
+    assert len(calls) == 2
+    assert pacer.cooldowns == [3.0]
+
+
 def test_throttled_write_is_not_retried() -> None:
     calls: list[httpx2.Request] = []
 

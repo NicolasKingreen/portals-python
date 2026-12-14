@@ -99,12 +99,40 @@ def test_market_config_accepts_live_cooldown_type() -> None:
         "usd_course": "1.17",
         "rub_course": "94.1",
         "cooldown": 60000000000,
+        "withdrawal_fee": "1.5",
     }
 
     config = portals.MarketConfig.model_validate(payload)
     assert config.cooldown == 60000000000
     assert config.commission == Decimal("0.02")
+    assert config.withdrawal_fee == Decimal("1.5")
     assert config.deposit_wallet == payload["deposit_wallet"]
 
     config = portals.MarketConfig.model_validate({**payload, "cooldown": "60000000000"})
     assert config.cooldown == "60000000000"
+
+
+def test_new_contract_enum_values() -> None:
+    assert portals.NFTImportSource.ONCHAIN.value == "onchain"
+    assert portals.DepositBonusClaimStatus.ELIGIBLE.value == "eligible"
+    assert portals.TONWithdrawalStatus.ON_HOLD.value == "on_hold"
+    assert portals.TONWithdrawalStatus.CANCELLED.value == "cancelled"
+
+
+def test_onchain_import_source_is_valid() -> None:
+    nft = portals.NFT.model_validate(
+        {
+            "attributes": [],
+            "collection_id": "col-1",
+            "external_collection_number": 7,
+            "id": "nft-1",
+            "is_owned": False,
+            "name": "Plush",
+            "photo_url": "https://example.test/n.png",
+            "status": "listed",
+            "import_source": "onchain",
+            "ton_address": "EQD...",
+        }
+    )
+    assert nft.import_source is portals.NFTImportSource.ONCHAIN
+    assert nft.ton_address == "EQD..."

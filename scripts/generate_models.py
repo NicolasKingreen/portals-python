@@ -19,6 +19,9 @@ CLASS_NAMES = {
     "dtocollectionfiltersrepo.FetchCollectionAttrFloorPricesOut": "CollectionAttributeFloorsMap",
     "dtocollectionoffers.CollectionInfo": "OfferCollection",
     "dtocollectionoffers.CollectionOfferItem": "CollectionOffer",
+    "dtocollectionoffers.FetchSentOut": "MyCollectionOffer",
+    "dtocollectionoffers.FetchSentOutWrapper": "MyCollectionOffersResponse",
+    "dtocollectionoffers.FetchSentSummary": "CollectionOffersSummary",
     "dtocollectionoffers.FetchTopOut": "CollectionOffersResponse",
     "dtonft.BulkListingResult": "BulkListingResult",
     "dtonft.FailedNft": "FailedNFT",
@@ -27,7 +30,14 @@ CLASS_NAMES = {
     "httpcollectionoffer.CreateOfferAttribute": "OfferAttribute",
     "httpcollectionoffer.CreateOfferResponse": "CollectionOffer",
     "httpmodel.Nft": "NFT",
+    "httpoffer.AcceptOfferRequest": "AcceptGiftOfferRequest",
+    "httpoffer.OfferRequest": "GiftOfferRequest",
+    "httpoffer.UpdateOfferRequest": "UpdateGiftOfferRequest",
     "httptrustedapps.AcceptOfferRequest": "AcceptOfferRequest",
+    "httptrustedapps.BestOfferQuery": "BestOfferQuery",
+    "httptrustedapps.BestOfferResult": "BestOfferResult",
+    "httptrustedapps.BestOffersRequest": "BestOffersRequest",
+    "httptrustedapps.BestOffersResponse": "BestOffersResponse",
     "httptrustedapps.BulkUpdateOfferItem": "BulkUpdateOfferItem",
     "httptrustedapps.BulkUpdateOffersRequest": "BulkUpdateOffersRequest",
     "httptrustedapps.CancelOfferRequest": "CancelOfferRequest",
@@ -59,7 +69,16 @@ CLASS_NAMES = {
     "model.NftDepositBonus": "NFTDepositBonus",
     "model.NftImportSource": "NFTImportSource",
     "model.NftStatus": "NFTStatus",
+    "model.Offer": "GiftOffer",
+    "model.OfferNft": "OfferNFT",
+    "model.OfferStatus": "GiftOfferStatus",
+    "model.PlacedOfferNft": "OfferNFT",
     "model.TonWithdrawalStatus": "TONWithdrawalStatus",
+    "model.UnifiedDetailedOffer": "ReceivedOfferDetail",
+    "model.UnifiedFetchPlacedOut": "PlacedOffersResponse",
+    "model.UnifiedFetchReceivedOut": "ReceivedOffersResponse",
+    "model.UnifiedOffer": "PlacedOffer",
+    "model.UnifiedTopOfferDetails": "ReceivedOffer",
     "model.User": "User",
     "model.UserActionCollectionOffer": "ActionCollection",
     "model.UserActionNft": "ActionNFT",
@@ -86,8 +105,10 @@ CLASS_NAMES = {
     "nft.WithdrawGiftsOut": "WithdrawGiftsResponse",
     "nft.WithdrawalStatus": "WithdrawalStatus",
     "nft.WithdrawalStatusesOut": "WithdrawalStatusesResponse",
+    "offer.FetchNftOffersOut": "GiftOffersResponse",
     "user.CheckExistenceOut": "UserExistence",
     "usersactions.FetchAllUserActionsOut": "MarketActionsResponse",
+    "usersactions.FetchMarketActionsAfterOut": "MarketActionsAfterResponse",
     "usersactions.FetchUserActionsOut": "UserActionsResponse",
     "userwallet.GenerateDepositIdOut": "Deposit",
     "userwallet.InfoOut": "Wallet",
@@ -100,12 +121,25 @@ CLASS_NAMES = {
 HTTP_METHODS = ("get", "post", "put", "patch", "delete")
 UNREFERENCED_RESPONSE_SCHEMAS = {"model.User"}
 
+# Inline object properties that need their own generated class. Keys are
+# (parent schema name, property name); values are exported class names.
+INLINE_CLASS_NAMES: dict[tuple[str, str], str] = {
+    ("httpoffer.OfferRequest", "offer"): "GiftOfferInput",
+    ("offer.FetchNftOffersOut", "nft"): "GiftOffersNFT",
+}
+
 # Fields where the live API deviates from the vendored contract. Keep this list short and
 # documented; every entry should be verifiable against portal-market.com.
 FIELD_TYPE_OVERRIDES: dict[tuple[str, str], str] = {
     # Contract says `string`, but GET /partners/market/config returns an integer
     # (60000000000, i.e. 60 s in nanoseconds).
     ("httptrustedapps.generalOut", "cooldown"): "str | int",
+    # Inline offer input: `offer_price` is a GRAM decimal string, but the property
+    # itself omits the usual "decimal string" description marker.
+    ("httpoffer.OfferRequest.offer", "offer_price"): "Amount",
+    # Inline gift summary in the offer endpoint omits descriptions on these amounts.
+    ("offer.FetchNftOffersOut.nft", "floor_price"): "Amount",
+    ("offer.FetchNftOffersOut.nft", "price"): "Amount",
 }
 
 
@@ -259,6 +293,58 @@ class Generator:
             lines.append(f"    {member} = {value!r}")
         self.output.append("\n".join(lines))
 
+    def render_inline_children(
+        self,
+        schema_name: str,
+        schema: dict[str, Any],
+        *,
+        base_class: str,
+    ) -> None:
+        for wire_name, field_schema in schema.get("properties", {}).items():
+            if not (
+                field_schema.get("type") == "object"
+                and isinstance(field_schema.get("properties"), dict)
+            ):
+                continue
+            key = (schema_name, wire_name)
+            if key not in INLINE_CLASS_NAMES:
+                raise RuntimeError(f"Missing INLINE_CLASS_NAMES mapping for {key}")
+            class_name = INLINE_CLASS_NAMES[key]
+            if class_name in self.rendered:
+                continue
+            self.rendered.add(class_name)
+            nested_schema_name = f"{schema_name}.{wire_name}"
+            self.render_inline_children(nested_schema_name, field_schema, base_class=base_class)
+            self.render_object(
+                class_name,
+                field_schema,
+                schema_name=nested_schema_name,
+                base_class=base_class,
+            )
+
+    @staticmethod
+    def merge_schemas(entries: list[tuple[str, dict[str, Any]]]) -> dict[str, Any]:
+        _, first = entries[0]
+        if any(schema.get("type") != "object" for _, schema in entries):
+            raise RuntimeError(
+                f"Schemas mapped to one class must all be objects: {[name for name, _ in entries]}"
+            )
+        properties = dict(first.get("properties", {}))
+        has_required = any("required" in schema for _, schema in entries)
+        required = set(first.get("required", []))
+        for _, schema in entries[1:]:
+            for wire_name, field_schema in schema.get("properties", {}).items():
+                properties.setdefault(wire_name, field_schema)
+            required &= set(schema.get("required", []))
+        merged = dict(first)
+        merged["properties"] = properties
+        if has_required:
+            first_required = first.get("required", [])
+            merged["required"] = list(first_required) + [
+                name for name in sorted(required) if name not in first_required
+            ]
+        return merged
+
     def render_object(
         self,
         class_name: str,
@@ -275,7 +361,17 @@ class Generator:
         for wire_name, field_schema in properties.items():
             name = python_name(wire_name)
             override = FIELD_TYPE_OVERRIDES.get((schema_name or "", wire_name))
-            annotation = override or self.field_type(field_schema)
+            if field_schema.get("type") == "object" and isinstance(
+                field_schema.get("properties"), dict
+            ):
+                if schema_name is None:
+                    raise RuntimeError(f"Inline object field {wire_name} has no schema name")
+                key = (schema_name, wire_name)
+                if key not in INLINE_CLASS_NAMES:
+                    raise RuntimeError(f"Missing INLINE_CLASS_NAMES mapping for {key}")
+                annotation = INLINE_CLASS_NAMES[key]
+            else:
+                annotation = override or self.field_type(field_schema)
             if wire_name not in required or field_schema.get("nullable"):
                 annotation = f"{annotation} | None"
             arguments: list[str] = []
@@ -306,14 +402,35 @@ class Generator:
         return arguments
 
     def generate(self) -> str:
+        groups: dict[str, list[tuple[str, dict[str, Any]]]] = {}
         for name, schema in self.schemas.items():
-            class_name = CLASS_NAMES[name]
+            groups.setdefault(CLASS_NAMES[name], []).append((name, schema))
+
+        for class_name, entries in groups.items():
             if class_name in self.rendered:
                 continue
             self.rendered.add(class_name)
-            if "enum" in schema:
+            name, schema = entries[0]
+            if any("enum" in item for _, item in entries):
+                if len(entries) != 1:
+                    raise RuntimeError(
+                        f"Enum class {class_name} is mapped from multiple schemas: "
+                        f"{[item for item, _ in entries]}"
+                    )
                 self.render_enum(class_name, schema)
-            elif schema.get("type") == "object" and not schema.get("properties"):
+                continue
+            if len(entries) > 1:
+                schema = self.merge_schemas(entries)
+            roles = {
+                "request" if item_name in self.request_schemas else "response"
+                for item_name, _ in entries
+            }
+            if len(roles) != 1:
+                raise RuntimeError(
+                    f"Class {class_name} is mapped to both request and response schemas"
+                )
+            base_class = "PortalsRequest" if roles == {"request"} else "PortalsResponse"
+            if schema.get("type") == "object" and not schema.get("properties"):
                 annotation = self.field_type(schema)
                 if name == "dtocollectionfiltersrepo.FetchCollectionAttrFloorPricesOut":
                     nested = schema["additionalProperties"]
@@ -323,7 +440,7 @@ class Generator:
                     annotation = "dict[str, Amount]"
                 self.output.append(f"{class_name} = {annotation}")
             else:
-                base_class = "PortalsRequest" if name in self.request_schemas else "PortalsResponse"
+                self.render_inline_children(name, schema, base_class=base_class)
                 self.render_object(class_name, schema, schema_name=name, base_class=base_class)
 
         header = """# Generated by scripts/generate_models.py from specs/partners.en.json.
@@ -338,11 +455,26 @@ from pydantic import Field
 from ._models import Amount, PortalsRequest, PortalsResponse
 
 """
-        exports = sorted(set(CLASS_NAMES.values()) | {"CollectionAttributeFloors"})
+        exports = sorted(
+            set(CLASS_NAMES.values())
+            | set(INLINE_CLASS_NAMES.values())
+            | {"CollectionAttributeFloors"}
+        )
         all_definition = (
             "\n\n__all__ = [\n" + "".join(f"    {name!r},\n" for name in exports) + "]\n"
         )
         return header + "\n" + "\n\n\n".join(self.output) + all_definition
+
+
+def find_inline_objects(schemas: dict[str, Any]) -> set[tuple[str, str]]:
+    found: set[tuple[str, str]] = set()
+    for name, schema in schemas.items():
+        for wire_name, field_schema in schema.get("properties", {}).items():
+            if field_schema.get("type") == "object" and isinstance(
+                field_schema.get("properties"), dict
+            ):
+                found.add((name, wire_name))
+    return found
 
 
 def main() -> None:
@@ -354,6 +486,16 @@ def main() -> None:
     extra = set(CLASS_NAMES) - set(schemas)
     if missing or extra:
         raise RuntimeError(f"Schema mapping mismatch: missing={missing}, extra={extra}")
+    inline = find_inline_objects(schemas)
+    missing_inline = inline - set(INLINE_CLASS_NAMES)
+    extra_inline = set(INLINE_CLASS_NAMES) - inline
+    if missing_inline or extra_inline:
+        raise RuntimeError(
+            f"Inline object mapping mismatch: missing={missing_inline}, extra={extra_inline}"
+        )
+    collisions = set(INLINE_CLASS_NAMES.values()) & set(CLASS_NAMES.values())
+    if collisions:
+        raise RuntimeError(f"Inline class names collide with schema classes: {sorted(collisions)}")
     request_schemas, _ = classify_schemas(spec)
     output = Generator(schemas, request_schemas=request_schemas).generate()
     (root / "src" / "portals" / "models.py").write_text(output)

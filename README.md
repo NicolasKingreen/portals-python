@@ -4,7 +4,7 @@ A typed synchronous and asynchronous Python client for the [Portals Partners API
 
 ## Features
 
-- All 35 operations from the Portals Partners OpenAPI contract
+- All 46 operations from the Portals Partners OpenAPI contract
 - Matching `PortalsClient` and `AsyncPortalsClient` APIs
 - Typed Pydantic v2 models for every schema in the contract (strict requests, forward-compatible responses)
 - httpx2 connection pooling and injectable HTTP clients
@@ -77,8 +77,9 @@ Get an API key from the Portals mini app under **Profile → Partner API**. Keep
 | --- | --- |
 | `client.arena` | Arena state, inventory, and bets |
 | `client.offers` | Create, update, cancel, inspect, and accept collection offers |
+| `client.gift_offers` | Place, update, cancel, accept, reject, and list offers on individual gifts |
 | `client.collections` | Collection previews, metrics, and attribute floor prices |
-| `client.market` | Market configuration and activity |
+| `client.market` | Market configuration, activity, and cursor-based feed |
 | `client.nfts` | Search, owned NFTs, purchases, listings, transfers, and withdrawals |
 | `client.users` | User existence and authenticated user activity |
 | `client.wallet` | Balance, deposits, TON withdrawals, and withdrawal statuses |
@@ -103,6 +104,20 @@ with PortalsClient("your-api-key") as client:
 ```
 
 Purchases may partially succeed. Inspect each item in `purchase.purchase_results` rather than assuming the whole request succeeded or failed.
+
+## Filtering on-chain gifts
+
+Search and owned gift listings accept `mint_status` (`all`, `minted`, or `not_minted`). Pass
+`not_minted` to exclude gifts minted on the TON blockchain, which require an `onchain_destination`
+TON address if you later withdraw them:
+
+```python
+with PortalsClient("your-api-key") as client:
+    results = client.nfts.search(mint_status="not_minted", status="listed", limit=20)
+```
+
+Buying a gift does not require a wallet address; `onchain_destination` is only needed on
+`client.nfts.withdraw(...)` for gifts that are on-chain.
 
 ## Amounts and timestamps
 
@@ -172,7 +187,7 @@ with PortalsClient("your-api-key") as client:
         print(exc.status_code, exc.code, exc.message)
 ```
 
-Specific exceptions cover authentication, access denial, rate limits, an unavailable market feed, and unknown Arena bet outcomes. Transport failures, invalid JSON, and response-validation failures have separate exception types.
+Specific exceptions cover authentication, access denial, rate limits, an unavailable market feed, and unknown Arena bet outcomes. Transport failures, invalid JSON, and response-validation failures have separate exception types. On throttled responses, `APIError.retry_after` exposes the server's cooldown in seconds when present.
 
 Write operations are not automatically retried. In particular, an Arena bet that returns `504 BET_OUTCOME_UNKNOWN` or fails during network transmission may already have been placed; check `client.arena.state()` before trying again. Read requests that are throttled with `429` are the only ones repeated automatically (see [Rate limiting](#rate-limiting)).
 

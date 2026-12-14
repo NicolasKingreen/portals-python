@@ -193,12 +193,17 @@ class NFTs:
         self,
         gift_ids: Sequence[str],
         *,
+        onchain_destination: str | None = None,
         recipient_id: int | None = None,
         unsafe_transfer: bool | None = None,
     ) -> WithdrawGiftsResponse:
-        """Withdraw owned gifts from Portals to Telegram."""
+        """Withdraw owned gifts from Portals to Telegram.
+
+        Pass `onchain_destination` when withdrawing gifts minted on the TON blockchain.
+        """
         request = WithdrawGiftsRequest(
             gift_ids=_nonempty(gift_ids, "gift_ids"),
+            onchain_destination=onchain_destination,
             recipient_id=recipient_id,
             unsafe_transfer=unsafe_transfer,
         )
@@ -397,12 +402,17 @@ class AsyncNFTs:
         self,
         gift_ids: Sequence[str],
         *,
+        onchain_destination: str | None = None,
         recipient_id: int | None = None,
         unsafe_transfer: bool | None = None,
     ) -> WithdrawGiftsResponse:
-        """Withdraw owned gifts from Portals to Telegram."""
+        """Withdraw owned gifts from Portals to Telegram.
+
+        Pass `onchain_destination` when withdrawing gifts minted on the TON blockchain.
+        """
         request = WithdrawGiftsRequest(
             gift_ids=_nonempty(gift_ids, "gift_ids"),
+            onchain_destination=onchain_destination,
             recipient_id=recipient_id,
             unsafe_transfer=unsafe_transfer,
         )

@@ -5,10 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-14
+
+API contract: 1.0.0
 
 ### Added
 
+- Refreshed the vendored contract from upstream to 46 operations and 108 schemas (11 new
+  operations, 21 new schemas), including offers on individual gifts, collection-offer
+  lookup/status endpoints, and the cursor-based market feed.
+- `client.gift_offers` resource for offers on individual gifts: `place`, `update`, `accept`,
+  `cancel`, `reject`, `placed`, `received`, and `for_nft`.
+- `client.offers.best()` and `client.offers.my()` for best collection offers and your active
+  collection offers on a collection.
+- `client.market.actions_after()` for gap-free market actions after an RFC 3339 cursor.
+- `onchain_destination` parameter on `client.nfts.withdraw()` for withdrawing gifts minted on the
+  TON blockchain, plus `hold_until` and on-chain withdrawal fields in withdrawal/transfer responses.
+- `MarketConfig.withdrawal_fee`, `CollectionOffer.is_unsecured`, `CollectionOffer.available_nfts`,
+  and `APIError.retry_after` / `ErrorResponse.retry_after`.
+- New enum values: `NFTImportSource.ONCHAIN`, `DepositBonusClaimStatus.ELIGIBLE`,
+  `TONWithdrawalStatus.ON_HOLD`, and `TONWithdrawalStatus.CANCELLED`.
 - `RateLimiter` and automatic client-side pacing. The client learns the allowance from the
   `X-RateLimit-Limit` response header (1 rps on the free tier, 5 rps with 50 GRAM, 20 rps with
   100 GRAM) and spaces requests accordingly, so no configuration is needed to stay inside the
@@ -17,6 +33,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Throttled read requests (`GET`, `HEAD`, `OPTIONS`) are repeated after the interval from
   `X-RateLimit-Reset`, up to `max_retries` times (default 2). Write requests are never repeated.
 - `PortalsClient.rate_limiter` and `AsyncPortalsClient.rate_limiter` expose the limiter in use.
+
+### Changed
+
+- **Breaking:** `client.offers.all()` now returns a single `CollectionOffersResponse` with `offers`
+  and `total_count`, matching the upstream response; `limit` defaults to 20 and accepts up to 100,
+  and the new `offset` parameter accepts up to 10000.
+- `MarketConfig` now requires `withdrawal_fee`.
+- `client.nfts.withdraw()` accepts `onchain_destination` for on-chain gifts.
+- `GiftOffer` and the new gift-offer models are exposed from `portals`; `CollectionOffer` includes
+  both collection-offer item and create-response fields.
 
 ## [0.1.1] - 2026-10-31
 
@@ -60,6 +86,7 @@ API contract: 1.0.0
 - Vendored OpenAPI contract under `specs/partners.en.json` with `scripts/update_spec.py` and
   `scripts/generate_models.py`.
 
-[Unreleased]: https://github.com/NicolasKingreen/portals-python/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/NicolasKingreen/portals-python/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/NicolasKingreen/portals-python/releases/tag/v0.2.0
 [0.1.1]: https://github.com/NicolasKingreen/portals-python/releases/tag/v0.1.1
 [0.1.0]: https://github.com/NicolasKingreen/portals-python/releases/tag/v0.1.0

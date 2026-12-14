@@ -122,6 +122,8 @@ class BaseTransport:
         rate_limit = exc.rate_limit
         if rate_limit is not None and rate_limit.reset_seconds > 0:
             return float(rate_limit.reset_seconds)
+        if exc.retry_after is not None and exc.retry_after > 0:
+            return float(exc.retry_after)
         return 1.0
 
     def _url(self, path: str) -> str:
@@ -156,12 +158,16 @@ class BaseTransport:
             data = response.json() if response.content else None
         except ValueError:
             data = None
+        retry_after: int | None = None
         if isinstance(data, dict):
             message = str(
                 data.get("message")
                 or f"Portals API request failed with HTTP {response.status_code}"
             )
             code = str(data["code"]) if data.get("code") is not None else None
+            raw_retry_after = data.get("retry_after")
+            if isinstance(raw_retry_after, int) and not isinstance(raw_retry_after, bool):
+                retry_after = raw_retry_after
         else:
             message = response.text.strip() or (
                 f"Portals API request failed with HTTP {response.status_code}"
@@ -185,6 +191,7 @@ class BaseTransport:
             code=code,
             response=data,
             rate_limit=self.last_rate_limit,
+            retry_after=retry_after,
         )
 
 

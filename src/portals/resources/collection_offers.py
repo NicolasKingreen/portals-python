@@ -8,6 +8,9 @@ from .._models import Amount
 from .._transport import AsyncTransport, SyncTransport
 from ..models import (
     AcceptOfferRequest,
+    BestOfferQuery,
+    BestOffersRequest,
+    BestOffersResponse,
     BulkUpdateOfferItem,
     BulkUpdateOffersRequest,
     BulkUpdateOffersResponse,
@@ -15,6 +18,7 @@ from ..models import (
     CollectionOffer,
     CollectionOffersResponse,
     CreateOfferRequest,
+    MyCollectionOffersResponse,
     OfferAttribute,
     OfferCollectionsResponse,
 )
@@ -78,22 +82,54 @@ class CollectionOffers:
             response_model=OfferCollectionsResponse,
         )
 
+    def best(self, items: Sequence[BestOfferQuery]) -> BestOffersResponse:
+        """Find the best collection offer for each gift (1 to 100 items)."""
+        queries = list(batch(items, "items", maximum=100))
+        for item in queries:
+            if not item.collection_id or not item.model or not item.backdrop:
+                raise ValueError("each item requires collection_id, model, and backdrop")
+        request = BestOffersRequest(items=queries)
+        return self._transport.request(
+            "POST",
+            "/partners/collection-offers/best",
+            json_data=request,
+            response_model=BestOffersResponse,
+        )
+
+    def my(
+        self,
+        collection_id: str,
+        *,
+        limit: int | None = 20,
+        offset: int | None = None,
+        state: Literal["all", "active", "inactive"] | None = None,
+    ) -> MyCollectionOffersResponse:
+        """List your offers on a collection with a balance summary."""
+        _validate_page(limit, offset)
+        path = f"/partners/collection-offers/{quote(collection_id, safe='')}/my"
+        return self._transport.request(
+            "GET",
+            path,
+            params={"limit": limit, "offset": offset, "state": state},
+            response_model=MyCollectionOffersResponse,
+        )
+
     def all(
         self,
         collection_id: str,
         *,
-        limit: int | None = 10,
+        limit: int | None = 20,
+        offset: int | None = None,
         scope: Literal["broad", "trait"] | None = None,
-    ) -> list[CollectionOffersResponse]:
-        """List offers for a collection (1 <= limit <= 10)."""
-        if limit is not None and not 1 <= limit <= 10:
-            raise ValueError("limit must be between 1 and 10")
+    ) -> CollectionOffersResponse:
+        """List active offers for a collection."""
+        _validate_page(limit, offset)
         path = f"/partners/collection-offers/{quote(collection_id, safe='')}/all"
         return self._transport.request(
             "GET",
             path,
-            params={"limit": limit, "scope": scope},
-            response_model=list[CollectionOffersResponse],
+            params={"limit": limit, "offset": offset, "scope": scope},
+            response_model=CollectionOffersResponse,
         )
 
     def top(
@@ -173,22 +209,54 @@ class AsyncCollectionOffers:
             response_model=OfferCollectionsResponse,
         )
 
+    async def best(self, items: Sequence[BestOfferQuery]) -> BestOffersResponse:
+        """Find the best collection offer for each gift (1 to 100 items)."""
+        queries = list(batch(items, "items", maximum=100))
+        for item in queries:
+            if not item.collection_id or not item.model or not item.backdrop:
+                raise ValueError("each item requires collection_id, model, and backdrop")
+        request = BestOffersRequest(items=queries)
+        return await self._transport.request(
+            "POST",
+            "/partners/collection-offers/best",
+            json_data=request,
+            response_model=BestOffersResponse,
+        )
+
+    async def my(
+        self,
+        collection_id: str,
+        *,
+        limit: int | None = 20,
+        offset: int | None = None,
+        state: Literal["all", "active", "inactive"] | None = None,
+    ) -> MyCollectionOffersResponse:
+        """List your offers on a collection with a balance summary."""
+        _validate_page(limit, offset)
+        path = f"/partners/collection-offers/{quote(collection_id, safe='')}/my"
+        return await self._transport.request(
+            "GET",
+            path,
+            params={"limit": limit, "offset": offset, "state": state},
+            response_model=MyCollectionOffersResponse,
+        )
+
     async def all(
         self,
         collection_id: str,
         *,
-        limit: int | None = 10,
+        limit: int | None = 20,
+        offset: int | None = None,
         scope: Literal["broad", "trait"] | None = None,
-    ) -> list[CollectionOffersResponse]:
-        """List offers for a collection (1 <= limit <= 10)."""
-        if limit is not None and not 1 <= limit <= 10:
-            raise ValueError("limit must be between 1 and 10")
+    ) -> CollectionOffersResponse:
+        """List active offers for a collection."""
+        _validate_page(limit, offset)
         path = f"/partners/collection-offers/{quote(collection_id, safe='')}/all"
         return await self._transport.request(
             "GET",
             path,
-            params={"limit": limit, "scope": scope},
-            response_model=list[CollectionOffersResponse],
+            params={"limit": limit, "offset": offset, "scope": scope},
+            response_model=CollectionOffersResponse,
         )
 
     async def top(
@@ -208,3 +276,10 @@ class AsyncCollectionOffers:
         request = AcceptOfferRequest(amount=_amount(amount), nft_ids=ids)
         path = f"/partners/collection-offers/{quote(offer_id, safe='')}/accept"
         await self._transport.request("POST", path, json_data=request)
+
+
+def _validate_page(limit: int | None, offset: int | None) -> None:
+    if limit is not None and not 1 <= limit <= 100:
+        raise ValueError("limit must be between 1 and 100")
+    if offset is not None and not 0 <= offset <= 10000:
+        raise ValueError("offset must be between 0 and 10000")
